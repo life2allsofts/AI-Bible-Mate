@@ -1,0 +1,8 @@
+{
+  "name": "AI-Bible-Mate",
+  "description": "Your intelligent companion for scriptural study, reading, and growth. Features an AI Biblical Scholar, full Bible reader, interactive study mode, and progressive quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

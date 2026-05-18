@@ -1,0 +1,102 @@
+[
+  {
+    "question": "What did God create on the first day?",
+    "options": ["Animals", "Light", "Plants", "Man"],
+    "answerIndex": 1,
+    "explanation": "In Genesis 1:3-5, God said, 'Let there be light,' and there was light. This was the first day of creation.",
+    "hint": "It allows us to see.",
+    "reference": "Genesis 1:3-5",
+    "level": 1,
+    "category": "All"
+  },
+  {
+    "question": "Who was the first man created by God?",
+    "options": ["Noah", "Abraham", "Adam", "Moses"],
+    "answerIndex": 2,
+    "explanation": "Adam was the first man, created from the dust of the ground.",
+    "hint": "His name starts with 'A'.",
+    "reference": "Genesis 2:7",
+    "level": 1,
+    "category": "All"
+  },
+  {
+    "question": "How many days and nights did it rain during the Great Flood?",
+    "options": ["7 days", "40 days", "100 days", "12 days"],
+    "answerIndex": 1,
+    "explanation": "Genisis 7:12 states it rained on the earth forty days and forty nights.",
+    "hint": "A common number for trials in the Bible.",
+    "reference": "Genesis 7:12",
+    "level": 1,
+    "category": "All"
+  },
+  {
+    "question": "Who defeated the giant Goliath?",
+    "options": ["Saul", "David", "Solomon", "Samson"],
+    "answerIndex": 1,
+    "explanation": "The young shepherd David defeated the Philistine giant Goliath with a sling and a stone.",
+    "hint": "A future king of Israel.",
+    "reference": "1 Samuel 17",
+    "level": 1,
+    "category": "All"
+  },
+  {
+    "question": "What is the shortest verse in the Bible?",
+    "options": ["Jesus wept.", "God is love.", "Rejoice always.", "Pray without ceasing."],
+    "answerIndex": 0,
+    "explanation": "John 11:35 is famously the shortest verse in the English Bible.",
+    "hint": "It describes Jesus' emotion at Lazarus' tomb.",
+    "reference": "John 11:35",
+    "level": 2,
+    "category": "All"
+  },
+  {
+    "question": "Which parable tells of a son who wasted his inheritance and returned home?",
+    "options": ["The Good Samaritan", "The Mustard Seed", "The Prodigal Son", "The Sower"],
+    "answerIndex": 2,
+    "explanation": "The Parable of the Prodigal Son illustrates God's joy in welcoming a repentant sinner.",
+    "hint": "He was 'lost' but then found.",
+    "reference": "Luke 15:11-32",
+    "level": 2,
+    "category": "All"
+  },
+  {
+    "question": "Who was swallowed by a great fish?",
+    "options": ["Paul", "Peter", "Jonah", "Elijah"],
+    "answerIndex": 2,
+    "explanation": "Jonah was swallowed by a great fish after fleeing from God's command to go to Nineveh.",
+    "hint": "He tried to run from God's calling.",
+    "reference": "Jonah 1:17",
+    "level": 2,
+    "category": "All"
+  },
+  {
+    "question": "What was the name of the mountain where Moses received the Ten Commandments?",
+    "options": ["Mount Ararat", "Mount Sinai", "Mount Carmel", "Mount of Olives"],
+    "answerIndex": 1,
+    "explanation": "Moses received the Law on Mount Sinai after leading the Israelites out of Egypt.",
+    "hint": "Also known as Horeb.",
+    "reference": "Exodus 19-20",
+    "level": 3,
+    "category": "All"
+  },
+  {
+    "question": "Which king of Israel built the first Temple in Jerusalem?",
+    "options": ["David", "Saul", "Solomon", "Hezekiah"],
+    "answerIndex": 2,
+    "explanation": "King Solomon, David's son, was chosen by God to build the Temple in Jerusalem.",
+    "hint": "Known for his wisdom.",
+    "reference": "1 Kings 6",
+    "level": 3,
+    "category": "All"
+  },
+  {
+    "question": "What is the 'Faith' chapter of the Bible?",
+    "options": ["1 Corinthians 13", "Psalm 23", "Hebrews 11", "Romans 8"],
+    "answerIndex": 2,
+    "explanation": "Hebrews 11 is often called the 'Hall of Faith' because it lists many faithful people from the Old Testament.",
+    "hint": "Found in the New Testament, early double-digit chapter.",
+    "reference": "Hebrews 11",
+    "level": 4,
+    "category": "All"
+  }
+]
