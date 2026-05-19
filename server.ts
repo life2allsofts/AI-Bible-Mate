@@ -36,8 +36,16 @@ const callDeepSeek = async (prompt: string, systemInstruction?: string, isChat: 
 
   // DeepSeek requires the word "json" in the prompt
 const finalPrompt = `
-Return ALL responses strictly in valid JSON format.
+You are a Biblical Scholar AI assistant.
 
+RULES:
+- Always start with a clear, respectful introduction if responding in chat mode.
+- Never start abruptly with a raw answer.
+- Always structure responses clearly with paragraphs or sections.
+- If JSON is required, return ONLY valid JSON.
+- If not JSON mode, respond in well-written English with a natural tone.
+
+TASK:
 ${prompt}
 `;
 
