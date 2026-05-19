@@ -95,14 +95,15 @@ jobs:
           docker run -d -p 8080:7860 --name test-container ai-bible-mate:test
 
           echo "⏳ Waiting for container startup..."
-          sleep 10
+          sleep 15
 
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/ || echo "000")
+          # Test health endpoint
+          HEALTH_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/health || echo "000")
 
-          if [ "$HTTP_CODE" = "200" ]; then
-            echo "✅ Container is serving frontend successfully!"
+          if [ "$HEALTH_CODE" = "200" ]; then
+            echo "✅ Container health check passed!"
           else
-            echo "❌ Container health check failed with status: $HTTP_CODE"
+            echo "❌ Container health check failed with status: $HEALTH_CODE"
             docker logs test-container
             exit 1
           fi
@@ -120,7 +121,6 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
     steps:
-
       - name: 📥 Checkout code
         uses: actions/checkout@v4
         with:
@@ -186,20 +186,29 @@ jobs:
 
           ## ✨ Features
 
-          - 📖 Complete Bible Reader
-          - 🔍 Scripture Search
-          - 🏆 Quiz Quest
-          - 📇 Study Flashcards
-          - 📅 Daily Challenges
-          - 🎨 Multiple Themes
+          - 📖 Complete Bible Reader (World English Bible)
+          - 🔍 Scripture Search across all 66 books
+          - 🏆 Quiz Quest with 5 progressive levels
+          - 📇 Study Mode with AI-generated flashcards
+          - 📅 Daily Challenges with streak tracking
+          - 🎨 Light, Sepia, and Dark themes
+          - 🤖 AI Biblical Scholar chat
 
           ## 🚀 Built With
 
-          - React
-          - TypeScript
-          - Vite
-          - Docker
-          - Nginx
+          - React 19, TypeScript, Vite
+          - Node.js, Express
+          - Docker + Nginx
+          - Hugging Face Spaces
+
+          ## 🔐 Environment Variables
+
+          Add these secrets in your Space settings:
+
+          | Variable | Description | Required |
+          |----------|-------------|----------|
+          | `GEMINI_API_KEY` | Google Gemini API key | Yes |
+          | `DEEPSEEK_API_KEY` | DeepSeek API key (fallback) | Optional |
 
           ## 📄 License
 
@@ -207,7 +216,7 @@ jobs:
           EOF
 
       # ============================================
-      # Deploy with upload_large_folder
+      # Deploy with upload_folder (fixed)
       # ============================================
       - name: 🚀 Deploy to Hugging Face Space
         env:
@@ -220,7 +229,9 @@ jobs:
           import os
           
           api = HfApi()
-          api.upload_large_folder(
+          
+          # Use upload_folder instead of upload_large_folder for better compatibility
+          api.upload_folder(
               repo_id="${{ env.HF_SPACE }}",
               folder_path=".",
               repo_type="space",
@@ -229,7 +240,6 @@ jobs:
                   "node_modules/",
                   ".git/",
                   ".github/",
-                  "dist/",
                   "coverage/",
                   "logs/",
                   "__pycache__/",
@@ -248,39 +258,37 @@ jobs:
       - name: ⏳ Wait for Space Build
         run: |
           echo "⏳ Waiting for Hugging Face build..."
-          sleep 40
+          sleep 60
 
       # ============================================
       # Verify Deployment
       # ============================================
       - name: 🔍 Verify deployment
         run: |
-
           APP_URL="https://Tetteh-Apotey-AI-Bible-Mate.hf.space"
 
           echo "🌍 Checking deployment at:"
           echo "$APP_URL"
 
-          MAX_RETRIES=30
+          MAX_RETRIES=40
           RETRY_COUNT=0
 
           while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
-
             HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" $APP_URL || echo "000")
+            HEALTH_CODE=$(curl -s -o /dev/null -w "%{http_code}" $APP_URL/api/health || echo "000")
 
-            if [ "$HTTP_CODE" = "200" ]; then
-              echo "✅ Space is live!"
+            if [ "$HTTP_CODE" = "200" ] && [ "$HEALTH_CODE" = "200" ]; then
+              echo "✅ Space is live and API is responding!"
               exit 0
             fi
 
-            echo "⏳ Still building... HTTP $HTTP_CODE"
-            sleep 15
-
+            echo "⏳ Still building... (HTTP $HTTP_CODE, API $HEALTH_CODE)"
+            sleep 20
             RETRY_COUNT=$((RETRY_COUNT+1))
-
           done
 
           echo "❌ Deployment verification timed out"
+          echo "Please check manually at: $APP_URL"
           exit 1
 
       # ============================================
@@ -300,3 +308,8 @@ jobs:
           echo "📜 Build Logs:"
           echo "https://huggingface.co/spaces/${{ env.HF_SPACE }}/logs"
           echo "======================================="
+          echo ""
+          echo "📝 Next Steps:"
+          echo "1. Add GEMINI_API_KEY secret in Space settings"
+          echo "2. Add DEEPSEEK_API_KEY secret (optional)"
+          echo "3. Your app is now live!"
