@@ -1,12 +1,15 @@
 # ============================================
 # AI-Bible-Mate Dockerfile
-# React + Vite Frontend Only
-# Served by Nginx
+# Production-ready for Hugging Face Spaces
+# React + Vite + Nginx
 # ============================================
 
+# =========================
 # Stage 1: Build React App
+# =========================
 FROM node:20-alpine AS builder
 
+# Set working directory
 WORKDIR /app
 
 # Copy package files
@@ -21,22 +24,28 @@ COPY . .
 # Build the Vite production app
 RUN npm run build
 
-# Stage 2: Serve with Nginx
+# =========================
+# Stage 2: Production Server
+# =========================
 FROM nginx:alpine
 
-# Create nginx config for Hugging Face Spaces (port 7860)
+# Remove default nginx config
+RUN rm /etc/nginx/conf.d/default.conf
+
+# Create custom nginx config for Hugging Face Spaces
 RUN echo 'server { \
     listen 7860; \
     server_name localhost; \
     root /usr/share/nginx/html; \
     index index.html; \
+    \
     location / { \
         try_files $uri $uri/ /index.html; \
     } \
-    location /api { \
-        proxy_pass https://api.deepseek.com; \
-        proxy_set_header Host api.deepseek.com; \
-        proxy_set_header Authorization "Bearer $DEEPSEEK_API_KEY"; \
+    \
+    error_page 500 502 503 504 /50x.html; \
+    location = /50x.html { \
+        root /usr/share/nginx/html; \
     } \
 }' > /etc/nginx/conf.d/default.conf
 
