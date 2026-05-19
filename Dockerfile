@@ -60,4 +60,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD node -e "require('http').get('http://localhost:7860/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
 
 # Start the server (same as your local dev, but in production)
-CMD ["npx", "ts-node", "server.ts"]
+CMD ["node", "--loader", "ts-node/esm", "server.ts"]
