@@ -60,7 +60,7 @@ const callDeepSeek = async (prompt: string, systemInstruction?: string, isChat: 
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 7860;
 
   app.use(express.json());
 
@@ -99,7 +99,7 @@ async function startServer() {
     try {
       if (options.isChat) {
         const chat = ai.chats.create({
-          model: options.model || "gemini-3-flash-preview",
+          model: options.model || "gemini-2.5-flash",
           config: { systemInstruction: options.systemInstruction },
           history: options.history || []
         });
@@ -107,7 +107,7 @@ async function startServer() {
         return result.text;
       } else {
         const result = await withRetry(() => ai.models.generateContent({
-          model: options.model || "gemini-3-flash-preview",
+          model: options.model || "gemini-2.5-flash",
           contents: options.prompt,
           config: {
             responseMimeType: "application/json",
@@ -414,6 +414,11 @@ async function startServer() {
     } catch (error: any) {
       handleAIError(error, res, "The Scholar is currently unavailable for discussion.");
     }
+  });
+
+  //API Health Check Endpoint
+  app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", provider: "gemini+deepseek", timestamp: new Date().toISOString() });
   });
 
   // Vite middleware for development

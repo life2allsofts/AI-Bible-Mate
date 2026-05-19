@@ -1,15 +1,11 @@
 # ============================================
 # AI-Bible-Mate Dockerfile
-# Production-ready for Hugging Face Spaces
-# React + Vite + Nginx
+# Full Stack: React + Node.js Server
 # ============================================
 
-# =========================
-# Stage 1: Build React App
-# =========================
-FROM node:20-alpine AS builder
+# Stage 1: Build React Frontend
+FROM node:20-alpine AS frontend-builder
 
-# Set working directory
 WORKDIR /app
 
 # Copy package files
@@ -18,46 +14,50 @@ COPY package*.json ./
 # Install dependencies
 RUN npm ci --force
 
-# Copy all project files
+# Copy source code
 COPY . .
 
-# Build the Vite production app
+# Build the React app (creates dist folder)
 RUN npm run build
 
-# =========================
-# Stage 2: Production Server
-# =========================
-FROM nginx:alpine
+# Stage 2: Production Server (Node.js + Express)
+FROM node:20-alpine
 
-# Remove default nginx config
-RUN rm /etc/nginx/conf.d/default.conf
+WORKDIR /app
 
-# Create custom nginx config for Hugging Face Spaces
-RUN echo 'server { \
-    listen 7860; \
-    server_name localhost; \
-    root /usr/share/nginx/html; \
-    index index.html; \
-    \
-    location / { \
-        try_files $uri $uri/ /index.html; \
-    } \
-    \
-    error_page 500 502 503 504 /50x.html; \
-    location = /50x.html { \
-        root /usr/share/nginx/html; \
-    } \
-}' > /etc/nginx/conf.d/default.conf
+# Install production dependencies only
+COPY package*.json ./
+RUN npm ci --omit=dev --force
+
+# Install ts-node to run TypeScript server
+RUN npm install -g ts-node typescript
 
 # Copy built frontend from builder stage
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY --from=frontend-builder /app/dist ./dist
 
-# Expose Hugging Face Spaces port
+# Copy backend server
+COPY server.ts ./
+COPY tsconfig.json ./ 
+
+# Copy any source files the server needs
+COPY src/ ./src/
+
+# Environment variables
+ENV NODE_ENV=production
+ENV NODE_OPTIONS="--max-old-space-size=512"
+ENV PORT=7860
+
+# IMPORTANT: These will be overridden by Hugging Face secrets
+ENV GEMINI_API_KEY=""
+ENV DEEPSEEK_API_KEY=""
+ENV DEEPSEEK_MODEL="deepseek-chat"
+ENV DEEPSEEK_BASE_URL="https://api.deepseek.com/v1"
+
 EXPOSE 7860
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost:7860/ || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:7860/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
 
-# Start nginx
-CMD ["nginx", "-g", "daemon off;"]
+# Start the server (same as your local dev, but in production)
+CMD ["npx", "ts-node", "server.ts"]
