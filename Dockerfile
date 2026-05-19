@@ -1,6 +1,5 @@
 # Multi-stage build for AI-Bible-Mate (Node.js + React)
-# Stage 1: Build the React frontend
-FROM node:20-alpine AS frontend-builder
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
@@ -13,11 +12,11 @@ RUN npm ci --force
 # Copy source code
 COPY . .
 
-# Build React app
+# Build the application
 RUN npm run build
 
-# Stage 2: Production server
-FROM node:20-alpine AS production
+# Production stage
+FROM node:20-alpine
 
 WORKDIR /app
 
@@ -25,33 +24,21 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production --force
 
-# Copy built frontend from builder stage
-COPY --from=frontend-builder /app/dist ./dist
-
-# Copy server and backend code
-COPY server.ts ./
-COPY src/services ./src/services/
-COPY src/middleware ./src/middleware/
-COPY src/routes ./src/routes/
-COPY src/types ./src/types/
-COPY tsconfig.json ./
-
-# Copy bible data
-COPY src/data ./src/data/
-COPY src/bibleData.ts ./src/bibleData/
-
-# Copy public assets
-COPY public ./public
+# Copy built files
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/server.ts ./server.ts
+COPY --from=builder /app/src ./src
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
 # Environment variables
 ENV NODE_ENV=production
 ENV PORT=7860
 
-# Expose the port
 EXPOSE 7860
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD node -e "require('http').get('http://localhost:7860/api/health', (r) => {r.statusCode === 200 ? process.exit(0) : process.exit(1)})"
 
 # Run the server

@@ -2,25 +2,24 @@ name: CI/CD Pipeline - AI-Bible-Mate
 
 on:
   push:
-    branches: [ main, develop ]
-  pull_request:
     branches: [ main ]
   workflow_dispatch:
 
 env:
   NODE_VERSION: '20'
   HF_SPACE_NAME: Tetteh-Apotey/AI-Bible-Mate
-  HF_SPACE_URL: https://huggingface.co/spaces/Tetteh-Apotey/AI-Bible-Mate
   APP_URL: https://tetteh-apotey-ai-bible-mate.hf.space
 
 jobs:
-  test:
-    name: 🧪 Test & Build
+  build-and-deploy:
+    name: 🚀 Build & Deploy to Hugging Face Spaces
     runs-on: ubuntu-latest
     
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       
       - name: 🟢 Set up Node.js
         uses: actions/setup-node@v4
@@ -31,33 +30,10 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci --force
       
-      - name: 🔍 Type check
-        run: npm run type-check || echo "Type check skipped"
-      
-      - name: 🏗️ Build test
+      - name: 🏗️ Build project
         run: npm run build
       
-      - name: 💾 Cache build artifacts
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            dist
-            node_modules
-          key: build-${{ github.sha }}
-
-  deploy-hf:
-    name: 🚀 Deploy to Hugging Face Spaces
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    
-    steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      
-      - name: 🔧 Configure Git
+      - name: 🔧 Configure Git for Hugging Face
         run: |
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git config --global user.name "github-actions[bot]"
@@ -82,122 +58,97 @@ jobs:
 
           ## ✨ Features
 
-          - **📖 Complete Bible Reader**: Explore the World English Bible with fluid chapter-by-chapter reading
-          - **🔍 Scripture Search**: Instantly find relevant verses across all 66 books
-          - **🧠 AI Biblical Scholar**: Engage in deep theological discussions powered by Gemini & DeepSeek AI
-          - **📇 Study Mode**: Master key verses with AI-generated flashcards
-          - **🏆 Quiz Quest**: Test your knowledge across 5 progressive levels
-          - **📅 Daily Challenge**: Unique daily scripture questions with streak tracking
-          - **✨ Wisdom Generator**: Questions based on real Christian inquiries
-          - **📚 Verse Bookmarks**: Save and organize favorite passages
-          - **🎨 Personalized Experience**: Light, Sepia, and Dark modes
-          - **🎙️ Accessibility**: Voice-guided reading and speech-to-answer
+          - **📖 Complete Bible Reader**: Explore the World English Bible
+          - **🔍 Scripture Search**: Find verses across all 66 books
+          - **🧠 AI Biblical Scholar**: Theological discussions powered by Gemini AI
+          - **📇 Study Mode**: AI-generated flashcards for memorization
+          - **🏆 Quiz Quest**: Test knowledge across 5 progressive levels
+          - **📅 Daily Challenge**: Unique questions with streak tracking
+          - **🎨 Themes**: Light, Sepia, and Dark modes
 
           ## 🔐 Environment Variables
 
-          Configure these secrets in your Hugging Face Space settings:
-
-          | Variable | Description | Required |
-          |----------|-------------|----------|
-          | `GEMINI_API_KEY` | Google Gemini API key | Yes |
-          | `DEEPSEEK_API_KEY` | DeepSeek API key (fallback) | Optional |
-          | `APP_URL` | Your Space URL | Auto-injected |
-
-          ## 🚀 Quick Links
-
-          - [GitHub Repository](https://github.com/life2allsofts/AI-Bible-Mate)
-          - [Report Issue](https://github.com/life2allsofts/AI-Bible-Mate/issues)
+          | Variable | Description |
+          |----------|-------------|
+          | `GEMINI_API_KEY` | Google Gemini API key (required) |
+          | `DEEPSEEK_API_KEY` | DeepSeek API key (optional fallback) |
 
           ## 📄 License
 
           MIT
-
-          ---
-          *Built with faith and technology*
           EOF
           
+          # Replace README for Hugging Face
           mv README_HF.md README.md
-          echo "✅ Hugging Face README created"
+          echo "✅ README prepared for Hugging Face"
       
-      - name: 🚀 Push to Hugging Face Space
+      - name: 🚀 Deploy to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          # Clone the Space
+          # Clone the Space using the token
           git clone https://Tetteh-Apotey:$HF_TOKEN@huggingface.co/spaces/Tetteh-Apotey/AI-Bible-Mate hf_space
           
-          # Copy all necessary files to the Space
-          cp -r ./* hf_space/ 2>/dev/null || true
-          
-          # Copy hidden files that matter
-          cp .dockerignore hf_space/ 2>/dev/null || true
-          cp .gitignore hf_space/ 2>/dev/null || true
+          # Copy all necessary files
+          rsync -av --exclude='node_modules' --exclude='.git' --exclude='hf_space' --exclude='.vite' --exclude='logs' ./ hf_space/
           
           cd hf_space
           
-          # Remove unnecessary files
-          rm -rf node_modules .vite .git logs
-          
-          # Create necessary directories if they don't exist
+          # Create necessary directories
           mkdir -p src/data src/services src/middleware src/routes src/types public/bible-json
           
-          # Ensure Dockerfile exists
-          if [ ! -f "Dockerfile" ]; then
-            echo "ERROR: Dockerfile not found!"
-            exit 1
-          fi
+          # Remove unnecessary large files
+          rm -rf node_modules .git .vite logs dist 2>/dev/null || true
           
           # Add all files
           git add -A
           
-          # Commit if there are changes
+          # Commit and push if there are changes
           if ! git diff --cached --quiet; then
             git commit -m "Deploy from GitHub Actions - $(date +'%Y-%m-%d %H:%M:%S')"
-            git push
-            echo "✅ Push completed"
+            git push origin main
+            echo "✅ Successfully deployed to Hugging Face Spaces!"
           else
-            echo "✅ No changes to push"
+            echo "✅ No changes to deploy"
           fi
       
-      - name: ⏳ Wait for build to initialize
+      - name: ⏳ Wait for deployment
         run: |
-          echo "Waiting 30 seconds for Hugging Face build to start..."
-          sleep 30
+          echo "⏳ Waiting for Hugging Face to build the Space..."
+          sleep 45
       
-      - name: 🔍 Monitor Build Status
+      - name: 🔍 Verify deployment
         run: |
-          echo "🔍 Checking build status..."
-          MAX_RETRIES=30
+          echo "🔍 Checking if Space is live..."
+          MAX_RETRIES=20
           RETRY_COUNT=0
-          RETRY_DELAY=15
           
           while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
-            HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" ${{ env.APP_URL }}/api/health || echo "000")
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" ${{ env.APP_URL }}/api/health || echo "000")
             
-            if [ "$HTTP_STATUS" = "200" ]; then
-              echo "✅ Space is live and responding!"
+            if [ "$HTTP_CODE" = "200" ]; then
+              echo "✅ Space is live and healthy!"
+              echo "🎉 Deployment successful!"
+              echo "📱 App URL: ${{ env.APP_URL }}"
               break
-            elif [ "$HTTP_STATUS" = "000" ]; then
-              echo "⏳ Space not yet reachable (attempt $((RETRY_COUNT+1))/$MAX_RETRIES)..."
             else
-              echo "⏳ Space starting up (HTTP $HTTP_STATUS) - attempt $((RETRY_COUNT+1))/$MAX_RETRIES..."
+              echo "⏳ Still building... (HTTP $HTTP_CODE) - attempt $((RETRY_COUNT+1))/$MAX_RETRIES"
+              sleep 15
+              RETRY_COUNT=$((RETRY_COUNT+1))
             fi
-            
-            RETRY_COUNT=$((RETRY_COUNT+1))
-            sleep $RETRY_DELAY
           done
           
           if [ $RETRY_COUNT -eq $MAX_RETRIES ]; then
-            echo "⚠️ Health check timed out after $((MAX_RETRIES * RETRY_DELAY)) seconds"
-            echo "ℹ️ The Space may still be building. Check manually at:"
+            echo "⚠️ Deployment may still be building. Check manually:"
             echo "   ${{ env.APP_URL }}"
           fi
       
-      - name: ✅ Deployment Verification
+      - name: 📊 Deployment Summary
         run: |
-          echo "🎉 Deployment completed successfully!"
-          echo ""
-          echo "📱 Application URL: ${{ env.APP_URL }}"
-          echo "🔍 Health check: ${{ env.APP_URL }}/api/health"
-          echo ""
-          echo "🏗️ Build logs: ${{ env.HF_SPACE_URL }}/logs"
+          echo "========================================="
+          echo "🎉 DEPLOYMENT COMPLETE!"
+          echo "========================================="
+          echo "📱 App URL: ${{ env.APP_URL }}"
+          echo "🔧 Health Check: ${{ env.APP_URL }}/api/health"
+          echo "📝 Space Settings: https://huggingface.co/spaces/Tetteh-Apotey/AI-Bible-Mate/settings"
+          echo "========================================="
