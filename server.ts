@@ -62,7 +62,35 @@ messages.push({ role: 'user', content: finalPrompt });
   }
 
   const data = await response.json();
-  return data.choices[0].message.content;
+  const content = data.choices[0].message.content;
+
+// Try to parse JSON responses from DeepSeek
+try {
+  const parsed = JSON.parse(content);
+
+  // If scholar chat response
+  if (parsed.theological_insights) {
+    return `
+${parsed.theological_insights}
+
+Historical Background:
+${parsed.historical_background}
+
+Scriptural Connections:
+${parsed.scriptural_connections?.join('\n')}
+
+${parsed.is_job_for_real || ""}
+
+References:
+${parsed.reference || ""}
+`;
+  }
+
+  return JSON.stringify(parsed);
+} catch {
+  // If not JSON, return normal text
+  return content;
+}
 };
 
 async function startServer() {
