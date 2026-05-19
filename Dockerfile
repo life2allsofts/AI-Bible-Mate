@@ -30,7 +30,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev --force
 
 # Install ts-node to run TypeScript server
-RUN npm install -g ts-node typescript
+RUN npm install ts-node typescript
 
 # Copy built frontend from builder stage
 COPY --from=frontend-builder /app/dist ./dist
