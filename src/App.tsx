@@ -318,14 +318,12 @@ export default function App() {
     }`}>
       <audio ref={audioRef} src={BG_MUSIC} loop />
 
-      {view === 'quiz' && status === 'playing' && (
-        <SettingsBar
-          setIsMenuOpen={setIsMenuOpen} theme={theme} setTheme={setTheme}
-          isTimedMode={isTimedMode} setIsTimedMode={setIsTimedMode}
-          isMusicMuted={isMusicMuted} setIsMusicMuted={setIsMusicMuted}
-          volume={volume} setVolume={setVolume} isMuted={isMuted} setIsMuted={setIsMuted}
-        />
-      )}
+      <SettingsBar
+        setIsMenuOpen={setIsMenuOpen} theme={theme} setTheme={setTheme}
+        isTimedMode={isTimedMode} setIsTimedMode={setIsTimedMode}
+        isMusicMuted={isMusicMuted} setIsMusicMuted={setIsMusicMuted}
+        volume={volume} setVolume={setVolume} isMuted={isMuted} setIsMuted={setIsMuted}
+      />
 
       <main className="max-w-2xl mx-auto px-6 py-12 flex flex-col min-h-screen justify-center">
         <AnimatePresence mode="wait">
