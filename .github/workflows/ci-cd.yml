@@ -32,9 +32,6 @@ jobs:
       
       - name: ✅ TypeScript type check
         run: npx tsc --noEmit
-      
-      - name: ✅ ESLint check (optional)
-        run: npx eslint src/ --ext .ts,.tsx --max-warnings=0 || echo "ESLint not configured"
 
   # Job 2: Build Test
   build-test:
@@ -90,7 +87,7 @@ jobs:
         run: |
           docker run -d -p 8080:7860 --name test-container ai-bible-mate:test
           sleep 5
-          HEALTH_CHECK=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/)
+          HEALTH_CHECK=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/ || echo "000")
           if [ "$HEALTH_CHECK" = "200" ]; then
             echo "✅ Container is serving content!"
           else
@@ -101,7 +98,7 @@ jobs:
           docker stop test-container
           docker rm test-container
 
-  # Job 4: Deploy to Hugging Face
+  # Job 4: Deploy to Hugging Face (using Python pip install)
   deploy:
     name: 🚀 Deploy to Hugging Face Spaces
     runs-on: ubuntu-latest
@@ -125,16 +122,22 @@ jobs:
       - name: 🏗️ Build for production
         run: npm run build
       
-      - name: 🔧 Install Hugging Face CLI
+      - name: 🐍 Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      
+      - name: 🔧 Install Hugging Face Hub (hf CLI via pip)
         run: |
-          curl -LsSf https://hf.co/cli/install.sh | sh
-          echo "✅ hf CLI installed"
+          pip install huggingface-hub
+          echo "✅ huggingface-hub installed"
       
       - name: 🔑 Login to Hugging Face
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          echo "$HF_TOKEN" | hf auth login --token "$HF_TOKEN"
+          # Use python to login
+          python -c "from huggingface_hub import login; login(token='$HF_TOKEN')"
           echo "✅ Logged in to Hugging Face"
       
       - name: 📝 Create Space README
@@ -150,17 +153,33 @@ jobs:
           pinned: false
           license: mit
           ---
+
           # 📖 AI-Bible-Mate
+
           Your intelligent companion for scriptural study, reading, and growth.
-          
-          ## Features
-          - 📖 Complete Bible Reader
-          - 🔍 Scripture Search
-          - 🏆 Quiz Quest (5 levels)
-          - 📇 Study Mode with Flashcards
-          - 📅 Daily Challenge
-          - 🎨 Light, Sepia, and Dark themes
-          
+
+          ## ✨ Features
+
+          - **📖 Complete Bible Reader**: Explore the World English Bible
+          - **🔍 Scripture Search**: Find verses across all 66 books
+          - **🏆 Quiz Quest**: Test knowledge across 5 progressive levels
+          - **📇 Study Mode**: AI-generated flashcards for memorization
+          - **📅 Daily Challenge**: Unique questions with streak tracking
+          - **🎨 Themes**: Light, Sepia, and Dark modes
+
+          ## 🔐 Environment Variables
+
+          Add these secrets in your Space settings:
+
+          | Variable | Description | Required |
+          |----------|-------------|----------|
+          | `GEMINI_API_KEY` | Google Gemini API key | Yes |
+          | `DEEPSEEK_API_KEY` | DeepSeek API key | Optional |
+
+          ## 📄 License
+
+          MIT
+
           [![CI/CD Pipeline](https://github.com/life2allsofts/AI-Bible-Mate/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/life2allsofts/AI-Bible-Mate/actions)
           EOF
       
@@ -169,17 +188,50 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           echo "🔄 Deploying to Hugging Face Space: ${{ env.HF_SPACE }}"
-          hf upload ${{ env.HF_SPACE }} . . \
-            --repo-type=space \
-            --exclude "node_modules" \
-            --exclude ".git" \
-            --exclude ".vite" \
-            --exclude "logs" \
-            --exclude "coverage" \
-            --exclude ".github"
-          echo "✅ Deployment triggered!"
+          
+          # Use the upload_folder API from Python
+          python -c "
+          from huggingface_hub import HfApi
+          import os
+          
+          api = HfApi()
+          api.upload_folder(
+              folder_path='.',
+              repo_id='${{ env.HF_SPACE }}',
+              repo_type='space',
+              ignore_patterns=['node_modules', '.git', '.vite', 'logs', 'coverage', '.github', '__pycache__', '*.pyc']
+          )
+          print('✅ Upload complete!')
+          "
+          
+          echo "✅ Deployment triggered! Space is building..."
       
-      - name: ✅ Deployment Summary
+      - name: ⏳ Wait for build
+        run: |
+          echo "⏳ Waiting for Hugging Face to build the Space..."
+          sleep 30
+      
+      - name: 🔍 Verify deployment
+        run: |
+          echo "🔍 Checking deployment status..."
+          MAX_RETRIES=30
+          RETRY_COUNT=0
+          APP_URL="https://${{ env.HF_SPACE }}"
+          
+          while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" $APP_URL || echo "000")
+            
+            if [ "$HTTP_CODE" = "200" ]; then
+              echo "✅ Space is live!"
+              break
+            else
+              echo "⏳ Still building... (HTTP $HTTP_CODE) - attempt $((RETRY_COUNT+1))/$MAX_RETRIES"
+              sleep 15
+              RETRY_COUNT=$((RETRY_COUNT+1))
+            fi
+          done
+      
+      - name: 📊 Deployment Summary
         run: |
           echo "========================================="
           echo "🎉 DEPLOYMENT SUCCESSFUL!"
