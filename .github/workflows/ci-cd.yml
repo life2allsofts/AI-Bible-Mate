@@ -207,28 +207,40 @@ jobs:
           EOF
 
       # ============================================
-      # Deploy
+      # Deploy with upload_large_folder
       # ============================================
       - name: 🚀 Deploy to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           echo "🚀 Deploying to Hugging Face Space..."
-
-          hf upload ${{ env.HF_SPACE }} . \
-            --repo-type space \
-            --exclude node_modules \
-            --exclude .git \
-            --exclude .github \
-            --exclude dist \
-            --exclude coverage \
-            --exclude logs \
-            --exclude __pycache__ \
-            --exclude "*.pyc" \
-            --exclude ".env" \
-            --exclude ".env.*"
-
-          echo "✅ Upload completed!"
+          
+          python3 << 'PYTHON_EOF'
+          from huggingface_hub import HfApi
+          import os
+          
+          api = HfApi()
+          api.upload_large_folder(
+              repo_id="${{ env.HF_SPACE }}",
+              folder_path=".",
+              repo_type="space",
+              token=os.environ["HF_TOKEN"],
+              ignore_patterns=[
+                  "node_modules/",
+                  ".git/",
+                  ".github/",
+                  "dist/",
+                  "coverage/",
+                  "logs/",
+                  "__pycache__/",
+                  "*.pyc",
+                  ".env",
+                  ".env.*",
+                  ".gitignore"
+              ]
+          )
+          print("✅ Upload completed!")
+          PYTHON_EOF
 
       # ============================================
       # Wait for HF Build
