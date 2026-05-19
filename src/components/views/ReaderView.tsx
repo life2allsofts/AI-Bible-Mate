@@ -53,35 +53,93 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      className="space-y-8"
-    >
-      <div className="flex justify-between items-center">
-        <button onClick={() => setView('hub')} className={`flex items-center gap-2 text-xs font-bold uppercase tracking-widest hover:underline ${
-          isDark ? 'text-gray-400' : 'text-[#8B7E66]'
-        }`}>
-          <X className="w-4 h-4" /> Exit Reader
-        </button>
-        <div className="flex items-center gap-2">
-          <form onSubmit={handleBibleSearch} className="relative">
-            <input 
-              type="text" 
-              placeholder="Search Bible..." 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className={`pl-8 pr-4 py-2 border rounded-full text-xs focus:outline-none focus:ring-1 transition-all focus:w-64 ${
-                isDark ? 'bg-gray-900 border-gray-800 text-white focus:ring-gray-700' : 
-                isSilver ? 'bg-slate-100 border-slate-300 focus:ring-slate-500' :
-                'bg-white border-[#EAE1D3] focus:ring-[#8B7E66]'
-              }`}
-            />
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          </form>
+    <>
+      {/* FIXED HEADER SYSTEM */}
+      <div className={`fixed top-0 left-0 right-0 z-50 transition-colors backdrop-blur-md border-b ${
+        isDark ? 'bg-gray-950/95 border-gray-800' : 
+        isSilver ? 'bg-slate-50/95 border-slate-200' : 
+        'bg-[#FAF8F4]/95 border-[#EAE1D3]'
+      }`}>
+        <div className="max-w-2xl mx-auto px-6">
+          {/* Row 1: Primary Navigation */}
+          <div className="flex justify-between items-center py-4">
+            <button onClick={() => setView('hub')} className={`flex items-center gap-2 text-xs font-bold uppercase tracking-widest hover:underline ${
+              isDark ? 'text-gray-400' : 'text-[#8B7E66]'
+            }`}>
+              <X className="w-4 h-4" /> Exit Reader
+            </button>
+            <div className="flex items-center gap-2">
+              <form onSubmit={handleBibleSearch} className="relative">
+                <input 
+                  type="text" 
+                  placeholder="Search Bible..." 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className={`pl-8 pr-4 py-2 border rounded-full text-xs focus:outline-none focus:ring-1 transition-all w-32 sm:w-48 sm:focus:w-64 ${
+                    isDark ? 'bg-gray-900 border-gray-800 text-white focus:ring-gray-700' : 
+                    isSilver ? 'bg-slate-100 border-slate-300 focus:ring-slate-500' :
+                    'bg-white border-[#EAE1D3] focus:ring-[#8B7E66]'
+                  }`}
+                />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              </form>
+            </div>
+          </div>
+
+          {/* Row 2: Secondary Chapter Controls (Appears when reading a chapter) */}
+          {readerBook && readerChapter && !isSelectingVerse && !isSelectingBook && !passageLoading && (
+            <div className="pb-4 pt-2 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-3 shrink-0">
+                <button onClick={() => { setReaderChapter(null); setIsSelectingVerse(false); }} className={`p-1 rounded-full ${isDark ? 'hover:bg-gray-800' : 'hover:bg-[#F5F1E6]'}`}>
+                  <ChevronRight className={`w-4 h-4 rotate-180 ${isDark ? 'text-white' : ''}`} />
+                </button>
+                <div className="flex items-center">
+                  <button 
+                    onClick={() => setIsSelectingBook(true)}
+                    className={`font-serif text-lg transition-colors flex items-center gap-1 ${isDark ? 'text-white hover:text-amber-400' : 'hover:text-amber-600'}`}
+                    title="Change Book"
+                  >
+                    {readerBook}
+                  </button>
+                  <span className={`font-serif text-lg ml-1 ${isDark ? 'text-white' : ''}`}>{readerChapter}</span>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2 shrink-0">
+                <button 
+                  onClick={() => setIsSelectingVerse(true)}
+                  className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-full border transition-colors ${
+                     isDark ? 'text-amber-400 bg-amber-900/20 border-amber-900/50 hover:bg-amber-900/40' : 'text-amber-600 bg-amber-50 border-amber-100 hover:bg-amber-100'
+                  }`}
+                >
+                  Verse Select
+                </button>
+                <button 
+                  onClick={() => fetchChapterQuestions(readerBook, readerChapter)}
+                  className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-full border transition-colors flex items-center gap-1 ${
+                     isDark ? 'text-indigo-400 bg-indigo-900/20 border-indigo-900/50 hover:bg-indigo-900/40' : 'text-indigo-600 bg-indigo-50 border-indigo-100 hover:bg-indigo-100'
+                  }`}
+                  title="Quiz on this Chapter"
+                >
+                  <Trophy className="w-3 h-3" />
+                  <span className="hidden sm:inline">Test Knowledge</span>
+                  <span className="sm:hidden">Test</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      <motion.div 
+        initial={{ opacity: 0, x: 20 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -20 }}
+        className="space-y-8"
+      >
+        {/* Dynamic Spacer for fixed header */}
+        <div className={readerBook && readerChapter && !isSelectingVerse && !isSelectingBook ? "h-32" : "h-16"} />
+
 
       {error && (
         <div className={`p-4 border rounded-2xl text-xs flex justify-between items-center ${
@@ -267,46 +325,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
       {readerBook && readerChapter && !isSelectingVerse && !isSelectingBook && (
         <div className="space-y-8 pb-20">
-          <div className={`flex justify-between items-center p-4 rounded-full sticky top-20 z-40 transition-colors ${
-             isDark ? 'bg-gray-900 border border-gray-800' : 
-             isSilver ? 'bg-slate-200 border border-slate-300' :
-             'bg-white border border-[#EAE1D3]'
-          }`}>
-            <div className="flex items-center gap-3">
-              <button onClick={() => { setReaderChapter(null); setIsSelectingVerse(false); }} className={`p-1 rounded-full ${isDark ? 'hover:bg-gray-800' : 'hover:bg-[#F5F1E6]'}`}>
-                <ChevronRight className={`w-4 h-4 rotate-180 ${isDark ? 'text-white' : ''}`} />
-              </button>
-              <div className="flex items-center">
-                <button 
-                  onClick={() => setIsSelectingBook(true)}
-                  className={`font-serif text-lg transition-colors flex items-center gap-1 ${isDark ? 'text-white hover:text-amber-400' : 'hover:text-amber-600'}`}
-                  title="Change Book"
-                >
-                  {readerBook}
-                </button>
-                <span className={`font-serif text-lg ml-1 ${isDark ? 'text-white' : ''}`}>{readerChapter}</span>
-              </div>
-              <button 
-                onClick={() => setIsSelectingVerse(true)}
-                className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border transition-colors ${
-                   isDark ? 'text-amber-400 bg-amber-900/20 border-amber-900/50 hover:bg-amber-900/40' : 'text-amber-600 bg-amber-50 border-amber-100 hover:bg-amber-100'
-                }`}
-              >
-                Verse Select
-              </button>
-              <button 
-                onClick={() => fetchChapterQuestions(readerBook, readerChapter)}
-                className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border transition-colors flex items-center gap-1 ${
-                   isDark ? 'text-indigo-400 bg-indigo-900/20 border-indigo-900/50 hover:bg-indigo-900/40' : 'text-indigo-600 bg-indigo-50 border-indigo-100 hover:bg-indigo-100'
-                }`}
-                title="Quiz on this Chapter"
-              >
-                <Trophy className="w-3 h-3" />
-                Test Knowledge
-              </button>
-            </div>
-          </div>
-
           <div className="space-y-1 max-w-xl mx-auto">
             {readerVerses.map((v) => (
               <motion.div 
@@ -349,6 +367,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           </div>
         </div>
       )}
-    </motion.div>
+      </motion.div>
+    </>
   );
 };

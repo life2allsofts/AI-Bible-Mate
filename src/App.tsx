@@ -354,7 +354,9 @@ export default function App() {
         volume={volume} setVolume={setVolume} isMuted={isMuted} setIsMuted={setIsMuted}
       />
 
-      <main className="max-w-2xl mx-auto px-6 py-12 flex flex-col min-h-screen justify-center">
+      <main className={`max-w-2xl mx-auto px-6 pb-12 flex flex-col min-h-screen ${
+        view === 'reader' ? 'justify-start pt-0' : 'justify-center pt-24'
+      }`}>
         <AnimatePresence mode="wait">
           {status === 'loading' && <LoadingScreen key="loading" />}
           
