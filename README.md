@@ -15,6 +15,7 @@ Your intelligent companion for scriptural study, reading, and growth. This AI-po
 - **🎨 Personalized Experience**: Choose between Light, Sepia, and Dark modes, and toggle background hymns for a serene study environment.
 - **🎙️ Accessibility Features**: Voice-guided reading and speech-to-answer capabilities for hands-free navigation.
 - **📊 Progress Dashboard**: Track your achievements, scores, and biblical journey in real-time.
+- **🏗️ Enhanced Architecture**: Fully refactored codebase into modular components, custom hooks, and centralized type definitions for superior maintainability.
 
 ## Feature Overview
 

@@ -1,164 +1,439 @@
-/**
- * AI-Bible-Mate Server
- * 
- * Main entry point for the Bible study application.
- * Integrates DeepSeek AI for quiz generation, flashcards, and theological discussion.
- * 
- * Features:
- * - Bible quiz generation with progressive difficulty levels
- * - Daily challenges with consistent daily questions
- * - AI-powered Biblical Scholar for theological discussion
- * - Flashcard generation for Bible study
- * - Bible reader with search functionality
- * - User progress tracking and achievements
- * 
- * @module Server
- */
+import express from "express";
+import path from "path";
+import { createServer as createViteServer } from "vite";
+import { GoogleGenAI, Type } from "@google/genai";
+import dotenv from "dotenv";
 
-import express from 'express';
-import path from 'path';
-import { createServer as createViteServer } from 'vite';
-import dotenv from 'dotenv';
-
-// Import route modules
-import quizRoutes from './src/routes/quiz.routes';
-import studyRoutes from './src/routes/study.routes';
-import scholarRoutes from './src/routes/scholar.routes';
-
-// Import middleware
-import { errorHandler, notFoundHandler } from './src/middleware/errorHandler.middleware';
-import { logger } from './src/services/logger.service';
-
-// Load environment variables from .env file
 dotenv.config();
 
-/**
- * Validates required environment variables before starting the server
- * Ensures all necessary configuration is present
- */
-const validateEnvironment = () => {
-  const requiredVars = ['DEEPSEEK_API_KEY'];
-  const missingVars = requiredVars.filter(varName => !process.env[varName]);
-  
-  if (missingVars.length > 0) {
-    throw new Error(`Missing required environment variables: ${missingVars.join(', ')}`);
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY || "",
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    }
+  }
+});
+
+// DeepSeek Client Helper
+const callDeepSeek = async (prompt: string, systemInstruction?: string, isChat: boolean = false, history: any[] = []) => {
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  const baseUrl = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1';
+  const model = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
+
+  if (!apiKey) throw new Error("DeepSeek API Key is missing.");
+
+  const messages: any[] = [];
+  if (systemInstruction) {
+    messages.push({ role: 'system', content: systemInstruction });
   }
   
-  logger.info('Environment validation passed');
+  if (isChat) {
+    history.forEach(h => {
+      messages.push({ role: h.role === 'user' ? 'user' : 'assistant', content: h.parts[0].text });
+    });
+  }
+
+  messages.push({ role: 'user', content: prompt });
+
+  const response = await fetch(`${baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model,
+      messages,
+      response_format: { type: 'json_object' }
+    })
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(`DeepSeek API error: ${response.status} ${errData.error?.message || response.statusText}`);
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content;
 };
 
-/**
- * Initializes and starts the Express server
- * Sets up middleware, routes, and Vite for development
- */
 async function startServer() {
-  try {
-    // Validate environment before proceeding
-    validateEnvironment();
-    
-    const app = express();
-    const PORT = process.env.PORT || 3000;
+  const app = express();
+  const PORT = 3000;
 
-    // ========================
-    // Express Middleware Setup
-    // ========================
-    
-    // Parse JSON request bodies
-    app.use(express.json({ limit: '10mb' }));
-    
-    // Log all incoming requests for debugging
-    app.use((req, res, next) => {
-      logger.debug(`${req.method} ${req.path}`);
-      next();
-    });
+  app.use(express.json());
 
-    // ========================
-    // API Routes Setup
-    // ========================
+  const handleAIError = (error: any, res: express.Response, fallbackMessage: string) => {
+    console.error("AI Error:", error);
     
-    // Health check endpoint - used for monitoring
-    app.get('/api/health', (req, res) => {
-      res.json({ 
-        status: 'ok', 
-        provider: 'deepseek',
-        timestamp: new Date().toISOString(),
-        version: '1.0.0'
-      });
-    });
-    
-    // Mount route modules
-    app.use('/api/quiz', quizRoutes);      // Quiz generation endpoints
-    app.use('/api/study', studyRoutes);    // Flashcard generation endpoints
-    app.use('/api/scholar', scholarRoutes); // AI chat endpoints
-
-    // ========================
-    // Frontend Setup (Vite)
-    // ========================
-    
-    if (process.env.NODE_ENV !== 'production') {
-      // Development: Use Vite middleware for hot reloading
-      logger.info('Starting in development mode with Vite...');
-      const vite = await createViteServer({
-        server: { middlewareMode: true },
-        appType: 'spa',
-      });
-      app.use(vite.middlewares);
-    } else {
-      // Production: Serve built static files
-      logger.info('Starting in production mode...');
-      const distPath = path.join(process.cwd(), 'dist');
-      app.use(express.static(distPath));
-      
-      // SPA fallback - serve index.html for all non-API routes
-      app.get('*', (req, res) => {
-        // Skip API routes
-        if (req.path.startsWith('/api/')) {
-          return next();
-        }
-        res.sendFile(path.join(distPath, 'index.html'));
+    // Check for quota exceeded (Rate limit / 429)
+    if (error?.status === 429 || error?.message?.includes("429") || error?.message?.includes("quota")) {
+      return res.status(429).json({ 
+        error: "Study room is currently full (API Quota Exceeded). Please wait a moment for the Scholar and try again. The daily free limit may have been reached.",
+        isQuotaError: true
       });
     }
 
-    // ========================
-    // Error Handling
-    // ========================
-    
-    // 404 handler for undefined routes
-    app.use(notFoundHandler);
-    
-    // Global error handler
-    app.use(errorHandler);
+    // Check for 503 (Service Unavailable / High Demand)
+    if (error?.status === 503 || error?.message?.includes("503") || error?.message?.includes("UNAVAILABLE")) {
+      return res.status(503).json({
+        error: "The Biblical Scholar is currently deep in study (Model under high demand). Please try your request again in a few seconds.",
+        isRetryable: true
+      });
+    }
 
-    // ========================
-    // Server Startup
-    // ========================
+    res.status(500).json({ error: fallbackMessage });
+  };
+
+  // Helper to get AI response with DeepSeek fallback
+  const getAIResponse = async (options: {
+    prompt: string,
+    schema?: any,
+    model?: string,
+    systemInstruction?: string,
+    isChat?: boolean,
+    history?: any[]
+  }) => {
+    // Try Gemini first
+    try {
+      if (options.isChat) {
+        const chat = ai.chats.create({
+          model: options.model || "gemini-3-flash-preview",
+          config: { systemInstruction: options.systemInstruction },
+          history: options.history || []
+        });
+        const result = await chat.sendMessage({ message: options.prompt });
+        return result.text;
+      } else {
+        const result = await withRetry(() => ai.models.generateContent({
+          model: options.model || "gemini-3-flash-preview",
+          contents: options.prompt,
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: options.schema
+          }
+        }));
+        return result.text;
+      }
+    } catch (err: any) {
+      const isQuotaError = err?.status === 429 || err?.message?.includes("429") || err?.message?.includes("quota");
+      
+      // If error is 429 and DeepSeek is configured, try DeepSeek
+      if (isQuotaError && process.env.DEEPSEEK_API_KEY) {
+        console.log("Gemini quota reached, falling back to DeepSeek...");
+        try {
+          return await callDeepSeek(options.prompt, options.systemInstruction, options.isChat, options.history);
+        } catch (dsErr) {
+          console.error("DeepSeek fallback failed:", dsErr);
+          throw err; // Throw original Gemini error if fallback fails
+        }
+      }
+      throw err;
+    }
+  };
+
+  // Retry helper for Gemini calls
+  const withRetry = async <T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> => {
+    let lastError;
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        return await fn();
+      } catch (err: any) {
+        lastError = err;
+        const is503 = err?.status === 503 || err?.message?.includes("503") || err?.message?.includes("UNAVAILABLE");
+        if (is503 && i < maxRetries - 1) {
+          console.log(`Gemini 503 detected, retrying (${i + 1}/${maxRetries})...`);
+          await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1))); // Exponential-ish backoff
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastError;
+  };
+
+  // API Route to generate Bible questions
+  app.post("/api/quiz/questions", async (req, res) => {
+    const { level, category, difficulty, seedText } = req.body;
     
-    app.listen(PORT, '0.0.0.0', () => {
-      logger.info('='.repeat(50));
-      logger.info('🚀 AI-Bible-Mate Server Started');
-      logger.info('='.repeat(50));
-      logger.info(`📡 Server running on: http://0.0.0.0:${PORT}`);
-      logger.info(`🤖 AI Provider: DeepSeek`);
-      logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
-      logger.info('='.repeat(50));
-      logger.info('✨ Ready to serve Bible study content!');
+    if (!level || level < 1 || level > 5) {
+      return res.status(400).json({ error: "Invalid level. Must be 1-5." });
+    }
+
+    try {
+      const prompt = `Generate 10 Bible quiz questions for Level ${level}. 
+      Category: ${category || 'All'}
+      Difficulty: ${difficulty || 'Normal'}
+      ${seedText ? `Specific Focus: ${seedText}` : ''}
+      
+      Level descriptions:
+      Level 1: Basic stories (Noah, David & Goliath, etc.)
+      Level 2: Famous parables and miracles
+      Level 3: Specific Old Testament history and laws
+      Level 4: Pauline epistles and deep theology
+      Level 5: Obscure prophecies and original language nuances.
+      
+      The difficulty requested is ${difficulty}. Adjust the depth of theological insight and obscurity of references accordingly within the Level ${level} framework.
+      
+      Return a JSON array of objects with the following structure:
+      {
+        "question": "string",
+        "options": ["string", "string", "string", "string"],
+        "answerIndex": number (0-3),
+        "explanation": "string",
+        "hint": "A short, helpful hint that doesn't reveal the answer directly",
+        "reference": "Book Chapter:Verse (e.g. Genesis 1:1)"
+      }`;
+
+      const responseText = await getAIResponse({
+        prompt,
+        schema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              question: { type: Type.STRING },
+              options: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING }
+              },
+              answerIndex: { type: Type.NUMBER },
+              explanation: { type: Type.STRING },
+              hint: { type: Type.STRING },
+              reference: { type: Type.STRING }
+            },
+            required: ["question", "options", "answerIndex", "explanation", "hint", "reference"]
+          }
+        }
+      });
+
+      const questions = JSON.parse(responseText || "[]");
+      res.json({ questions });
+    } catch (error: any) {
+      handleAIError(error, res, "Failed to generate questions.");
+    }
+  });
+
+  // API Route for Daily Challenge
+  app.post("/api/quiz/daily", async (req, res) => {
+    const { date } = req.body;
+    
+    try {
+      const prompt = `Generate ONE unique Bible quiz question for the date ${date}. 
+      It should be of moderate difficulty.
+      
+      Return a JSON object:
+      {
+        "question": "string",
+        "options": ["string", "string", "string", "string"],
+        "answerIndex": number (0-3),
+        "explanation": "string",
+        "hint": "A short, helpful hint",
+        "reference": "Book Chapter:Verse"
+      }`;
+
+      const responseText = await getAIResponse({
+        prompt,
+        schema: {
+          type: Type.OBJECT,
+          properties: {
+            question: { type: Type.STRING },
+            options: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING }
+            },
+            answerIndex: { type: Type.NUMBER },
+            explanation: { type: Type.STRING },
+            hint: { type: Type.STRING },
+            reference: { type: Type.STRING }
+          },
+          required: ["question", "options", "answerIndex", "explanation", "hint", "reference"]
+        }
+      });
+
+      const question = JSON.parse(responseText || "{}");
+      res.json({ question });
+    } catch (error: any) {
+      handleAIError(error, res, "Failed to generate daily challenge.");
+    }
+  });
+
+  // API Route to generate questions based on popular online queries
+  app.post("/api/quiz/generate-popular", async (req, res) => {
+    const { topic } = req.body;
+    
+    try {
+      const prompt = `Generate 10 highly engaging Bible quiz questions based on "general bible questions that Christians are asking online" regarding the topic: "${topic || 'Faith and Life'}". 
+      For each question, try to provide three perspectives if possible:
+      1. A standard multiple-choice question about the facts.
+      2. A question specifically asking about the primary scripture reference.
+      3. A True/False question about a common misconception or a key truth.
+
+      Return a JSON array of objects with the structure:
+      {
+        "question": "string",
+        "options": ["string", "string", "string", "string"],
+        "answerIndex": number (0-3),
+        "explanation": "A clear, helpful explanation that addresses why Christians commonly ask this.",
+        "hint": "A short hint",
+        "reference": "Book Chapter:Verse",
+        "category": "Popular Questions",
+        "type": "multiple-choice" | "reference" | "true-false"
+      }`;
+
+      const responseText = await getAIResponse({
+        prompt,
+        schema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              question: { type: Type.STRING },
+              options: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING }
+              },
+              answerIndex: { type: Type.NUMBER },
+              explanation: { type: Type.STRING },
+              hint: { type: Type.STRING },
+              reference: { type: Type.STRING },
+              category: { type: Type.STRING },
+              type: { type: Type.STRING, enum: ["multiple-choice", "reference", "true-false"] }
+            },
+            required: ["question", "options", "answerIndex", "explanation", "hint", "reference", "type"]
+          }
+        }
+      });
+
+      const questions = JSON.parse(responseText || "[]");
+      res.json({ questions });
+    } catch (error: any) {
+      handleAIError(error, res, "The Wisdom Generator is currently offline.");
+    }
+  });
+
+  // API Route for Bible Search (AI powered)
+  app.post("/api/bible/search", async (req, res) => {
+    const { query } = req.body;
+    
+    try {
+      const prompt = `Act as a Bible Search Engine. Find exactly 10 scripture references that most closely match this search query: "${query}".
+      Return a JSON array of objects:
+      {
+        "reference": "Book Chapter:Verse",
+        "text": "The actual scripture text for this reference"
+      }
+      Focus on providing high-quality, relevant results.`;
+
+      const responseText = await getAIResponse({
+        prompt,
+        schema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              reference: { type: Type.STRING },
+              text: { type: Type.STRING }
+            },
+            required: ["reference", "text"]
+          }
+        }
+      });
+
+      const results = JSON.parse(responseText || "[]");
+      res.json({ results });
+    } catch (error: any) {
+      handleAIError(error, res, "The search scrolls are currently illegible.");
+    }
+  });
+
+  // API Route for Flashcards
+  app.post("/api/study/flashcards", async (req, res) => {
+    const { topic } = req.body;
+    
+    try {
+      const prompt = `Generate 6 informative Bible flashcards for the topic: "${topic}". 
+      Each flashcard should contain a "front" (a key term, question, or concept) 
+      and a "back" (detailed explanation or definition) along with a "scripture" reference.
+      
+      Return a JSON array of objects:
+      {
+        "front": "string",
+        "back": "string",
+        "scripture": "string (Book Chapter:Verse)"
+      }`;
+
+      const responseText = await getAIResponse({
+        prompt,
+        schema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              front: { type: Type.STRING },
+              back: { type: Type.STRING },
+              scripture: { type: Type.STRING }
+            },
+            required: ["front", "back", "scripture"]
+          }
+        }
+      });
+
+      const cards = JSON.parse(responseText || "[]");
+      res.json({ cards });
+    } catch (error: any) {
+      handleAIError(error, res, "Failed to generate flashcards.");
+    }
+  });
+
+  // API Route for Biblical Scholar Chat
+  app.post("/api/scholar/chat", async (req, res) => {
+    const { messages, context } = req.body;
+    
+    try {
+      const history = messages.slice(0, -1).map((m: any) => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: m.content }]
+      }));
+
+      const latestMessage = messages[messages.length - 1].content;
+
+      const responseText = await getAIResponse({
+        prompt: latestMessage,
+        isChat: true,
+        history: history,
+        systemInstruction: `You are an expert Biblical Scholar and Theologian with a gentle, wise, and academic yet accessible tone. 
+            The user is currently discussing this context: "${context}". 
+            Provide deep theological insights, historical background, and scriptural connections. 
+            Always provide scripture references to support your points. 
+            If the user asks something unrelated to the Bible, gently guide them back to scriptural study.`
+      });
+
+      res.json({ text: responseText });
+    } catch (error: any) {
+      handleAIError(error, res, "The Scholar is currently unavailable for discussion.");
+    }
+  });
+
+  // Vite middleware for development
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
     });
-  } catch (error) {
-    logger.error('Failed to start server:', error);
-    process.exit(1);
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
   }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on http://0.0.0.0:${PORT}`);
+  });
 }
 
-// Handle graceful shutdown
-process.on('SIGTERM', () => {
-  logger.info('SIGTERM received, shutting down gracefully...');
-  process.exit(0);
-});
-
-process.on('SIGINT', () => {
-  logger.info('SIGINT received, shutting down gracefully...');
-  process.exit(0);
-});
-
-// Start the server
 startServer();
