@@ -34,7 +34,14 @@ const callDeepSeek = async (prompt: string, systemInstruction?: string, isChat: 
     });
   }
 
-  messages.push({ role: 'user', content: prompt });
+  // DeepSeek requires the word "json" in the prompt
+const finalPrompt = `
+Return ALL responses strictly in valid JSON format.
+
+${prompt}
+`;
+
+messages.push({ role: 'user', content: finalPrompt });
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
