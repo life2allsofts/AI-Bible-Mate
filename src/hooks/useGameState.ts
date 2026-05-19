@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
-import { HighScore, DailyState, UserStats, Bookmark, Achievement, Prayer, ChatConversation } from '../types';
+import { 
+  HighScore, DailyState, UserStats, Bookmark, Achievement, Prayer, 
+  ChatConversation, ReadingHistoryItem, SearchHistoryItem 
+} from '../types/index';
 import { INITIAL_ACHIEVEMENTS } from '../constants';
 
 /**
@@ -16,6 +19,8 @@ export const useGameState = () => {
   const [isLocalMode, setIsLocalMode] = useState(false);
   const [prayers, setPrayers] = useState<Prayer[]>([]);
   const [scholarHistory, setScholarHistory] = useState<ChatConversation[]>([]);
+  const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
+  const [readingHistory, setReadingHistory] = useState<ReadingHistoryItem[]>([]);
 
   useEffect(() => {
     const savedScores = localStorage.getItem('bible-quiz-high-scores');
@@ -44,6 +49,12 @@ export const useGameState = () => {
 
     const savedScholarHistory = localStorage.getItem('bible-quiz-scholar-history');
     if (savedScholarHistory) setScholarHistory(JSON.parse(savedScholarHistory));
+
+    const savedSearchHistory = localStorage.getItem('bible-quiz-search-history');
+    if (savedSearchHistory) setSearchHistory(JSON.parse(savedSearchHistory));
+
+    const savedReadingHistory = localStorage.getItem('bible-quiz-reading-history');
+    if (savedReadingHistory) setReadingHistory(JSON.parse(savedReadingHistory));
   }, []);
 
   const saveStats = (correct: boolean, category: string, isDailyChallenge: boolean, currentScore: number, difficulty: string) => {
@@ -123,6 +134,27 @@ export const useGameState = () => {
     localStorage.setItem('bible-quiz-scholar-history', JSON.stringify(newHistory));
   };
 
+  const addToSearchHistory = (query: string) => {
+    if (!query || query.trim().length === 0) return;
+    const newItem = { query: query.trim(), timestamp: new Date().toISOString() };
+    setSearchHistory(prev => {
+      const filtered = prev.filter(item => item.query.toLowerCase() !== query.trim().toLowerCase());
+      const updated = [newItem, ...filtered].slice(0, 10);
+      localStorage.setItem('bible-quiz-search-history', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const addToReadingHistory = (book: string, chapter: number) => {
+    const newItem = { book, chapter, timestamp: new Date().toISOString() };
+    setReadingHistory(prev => {
+      const filtered = prev.filter(item => item.book !== book || item.chapter !== chapter);
+      const updated = [newItem, ...filtered].slice(0, 10);
+      localStorage.setItem('bible-quiz-reading-history', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
   return {
     highScores,
     bookmarks,
@@ -137,6 +169,10 @@ export const useGameState = () => {
     setPrayers: updatePrayers,
     scholarHistory,
     setScholarHistory: updateScholarHistory,
+    searchHistory,
+    addToSearchHistory,
+    readingHistory,
+    addToReadingHistory,
     saveStats,
     toggleBookmark,
     saveHighScore,

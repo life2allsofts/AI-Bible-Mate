@@ -1,10 +1,8 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { 
-  X, Search, ChevronRight, Loader2, Trophy, Speaker, BookOpen 
-} from 'lucide-react';
+import { X, Search, ChevronRight, Loader2, Trophy, Speaker, BookOpen, History, Clock } from 'lucide-react';
 import { ALL_BOOKS } from '../../bibleData';
-import { Verse, Bookmark } from '../../types';
+import { Verse, Bookmark, SearchHistoryItem, ReadingHistoryItem } from '../../types/index';
 
 interface ReaderViewProps {
   readerBook: string | null;
@@ -32,6 +30,8 @@ interface ReaderViewProps {
   setReaderBook: (v: string | null) => void;
   setReaderChapter: (v: number | null) => void;
   setSearchResults: (v: {reference: string, text: string}[]) => void;
+  searchHistory: SearchHistoryItem[];
+  readingHistory: ReadingHistoryItem[];
   theme: 'light' | 'silver' | 'dark';
 }
 
@@ -41,6 +41,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   isSelectingBook, setIsSelectingBook, handleBibleSearch, fetchChapter, 
   fetchChapterQuestions, toggleBookmark, bookmarks, setHighlightedVerse,
   setView, setReaderBook, setReaderChapter, setSearchResults,
+  searchHistory, readingHistory,
   theme
 }) => {
   const isDark = theme === 'dark';
@@ -141,6 +142,34 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         <div className={readerBook && readerChapter && !isSelectingVerse && !isSelectingBook ? "h-32" : "h-16"} />
 
 
+      {/* Search History Overlay (Contextual) */}
+      {!searchResults.length && searchQuery.length > 0 && searchHistory.length > 0 && (
+        <div className={`mt-2 p-4 rounded-2xl border shadow-lg ${
+          isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-[#EAE1D3]'
+        }`}>
+          <div className="flex items-center gap-2 mb-3 opacity-60">
+            <History className="w-3.5 h-3.5" />
+            <span className="text-[10px] font-bold uppercase tracking-widest">Recent Searches</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {searchHistory.map((item, i) => (
+              <button 
+                key={`${item.query}-${i}`}
+                onClick={() => {
+                  setSearchQuery(item.query);
+                  handleBibleSearch({ preventDefault: () => {} } as any);
+                }}
+                className={`px-3 py-1.5 rounded-full text-[11px] border transition-all ${
+                  isDark ? 'bg-gray-800 border-gray-700 hover:border-amber-500' : 'bg-[#FDFCF8] border-[#EAE1D3] hover:border-[#8B7E66]'
+                }`}
+              >
+                {item.query}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className={`p-4 border rounded-2xl text-xs flex justify-between items-center ${
           isDark ? 'bg-red-900/20 border-red-900/50 text-red-200' : 'bg-red-50 border-red-100 text-red-700'
@@ -199,24 +228,57 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       )}
 
       {!passageLoading && !readerBook && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {ALL_BOOKS.map((book) => (
-            <button 
-              key={book.name}
-              onClick={() => {
-                setReaderBook(book.name);
-                setReaderChapter(null);
-              }}
-              className={`p-4 border rounded-2xl text-center transition-all group ${
-                isDark ? 'bg-gray-900 border-gray-800 hover:border-gray-600 hover:bg-gray-800' : 
-                isSilver ? 'bg-slate-100 border-slate-300 hover:border-slate-500' :
-                'bg-white border-[#EAE1D3] hover:border-[#8B7E66] hover:bg-[#FDFCF8]'
-              }`}
-            >
-              <p className={`text-sm font-bold group-hover:text-[#8B7E66] transition-colors ${isDark ? 'text-white' : isSilver ? 'text-slate-800' : 'text-[#4A443D]'}`}>{book.name}</p>
-              <p className="text-[10px] text-gray-400 uppercase tracking-tighter">{book.chapters} Chapters</p>
-            </button>
-          ))}
+        <div className="space-y-8">
+          {readingHistory.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 opacity-60">
+                <Clock className="w-4 h-4" />
+                <h3 className="text-xs font-bold uppercase tracking-[0.2em]">Recently Scanned</h3>
+              </div>
+              <div className="flex gap-4 overflow-x-auto no-scrollbar py-2 -mx-2 px-2">
+                {readingHistory.map((item, i) => (
+                  <button
+                    key={`${item.book}-${item.chapter}-${i}`}
+                    onClick={() => fetchChapter(item.book, item.chapter)}
+                    className={`flex-shrink-0 p-4 rounded-2xl border text-left min-w-[140px] transition-all hover:scale-[1.02] active:scale-[0.98] ${
+                      isDark ? 'bg-gray-800/50 border-gray-700 hover:border-amber-500/50' : 'bg-white border-[#EAE1D3] hover:border-[#8B7E66]/50 shadow-sm'
+                    }`}
+                  >
+                    <p className={`text-sm font-serif mb-1 ${isDark ? 'text-white' : 'text-[#4A443D]'}`}>{item.book} {item.chapter}</p>
+                    <p className="text-[10px] opacity-60 uppercase tracking-tighter">
+                      {new Date(item.timestamp).toLocaleDateString()}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-4">
+             <div className="flex items-center gap-2 opacity-60">
+                <BookOpen className="w-4 h-4" />
+                <h3 className="text-xs font-bold uppercase tracking-[0.2em]">The library</h3>
+              </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              {ALL_BOOKS.map((book) => (
+                <button 
+                  key={book.name}
+                  onClick={() => {
+                    setReaderBook(book.name);
+                    setReaderChapter(null);
+                  }}
+                  className={`p-4 border rounded-2xl text-center transition-all group ${
+                    isDark ? 'bg-gray-900 border-gray-800 hover:border-gray-600 hover:bg-gray-800' : 
+                    isSilver ? 'bg-slate-100 border-slate-300 hover:border-slate-500' :
+                    'bg-white border-[#EAE1D3] hover:border-[#8B7E66] hover:bg-[#FDFCF8]'
+                  }`}
+                >
+                  <p className={`text-sm font-bold group-hover:text-[#8B7E66] transition-colors ${isDark ? 'text-white' : isSilver ? 'text-slate-800' : 'text-[#4A443D]'}`}>{book.name}</p>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-tighter">{book.chapters} Chapters</p>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

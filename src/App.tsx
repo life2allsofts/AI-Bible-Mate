@@ -68,6 +68,7 @@ export default function App() {
   const { 
     highScores, bookmarks, stats, achievements, theme, setTheme, 
     isTimedMode, setIsTimedMode, prayers, setPrayers, scholarHistory, setScholarHistory, 
+    searchHistory, addToSearchHistory, readingHistory, addToReadingHistory,
     saveStats, toggleBookmark, saveHighScore, updateDailyStreak, isLocalMode, setIsLocalMode
   } = useGameState();
 
@@ -253,7 +254,15 @@ export default function App() {
 
   const onBibleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    await handleBibleSearch(searchQuery);
+    if (searchQuery.trim()) {
+      addToSearchHistory(searchQuery);
+      await handleBibleSearch(searchQuery);
+    }
+  };
+
+  const handleFetchChapter = async (book: string, chapter: number) => {
+    addToReadingHistory(book, chapter);
+    await fetchChapter(book, chapter);
   };
 
   const handleScholarChat = async (e?: React.FormEvent) => {
@@ -381,11 +390,12 @@ export default function App() {
                error={error} setError={setError}
                isSelectingVerse={isSelectingVerse} setIsSelectingVerse={setIsSelectingVerse}
                isSelectingBook={isSelectingBook} setIsSelectingBook={setIsSelectingBook}
-               handleBibleSearch={onBibleSearch} fetchChapter={fetchChapter}
+               handleBibleSearch={onBibleSearch} fetchChapter={handleFetchChapter}
                fetchChapterQuestions={handleChapterQuiz}
                toggleBookmark={toggleBookmark} bookmarks={bookmarks} setHighlightedVerse={setHighlightedVerse}
                setView={setView} setReaderBook={setReaderBook} setReaderChapter={setReaderChapter}
                setSearchResults={setSearchResults}
+               searchHistory={searchHistory} readingHistory={readingHistory}
                theme={theme}
             />
           )}
