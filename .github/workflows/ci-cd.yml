@@ -12,69 +12,76 @@ env:
   HF_SPACE: Tetteh-Apotey/AI-Bible-Mate
 
 jobs:
+
+  # ============================================
   # Job 1: Lint & Type Check
+  # ============================================
   lint:
     name: 🔍 Lint & Type Check
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v4
-      
+
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-      
+          cache: npm
+
       - name: 📦 Install dependencies
         run: npm ci --force
-      
+
       - name: ✅ TypeScript type check
         run: npx tsc --noEmit
 
+  # ============================================
   # Job 2: Build Test
+  # ============================================
   build-test:
     name: 🏗️ Build Test
     runs-on: ubuntu-latest
     needs: lint
-    
+
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v4
-      
+
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-      
+          cache: npm
+
       - name: 📦 Install dependencies
         run: npm ci --force
-      
-      - name: ✅ Build application
+
+      - name: 🏗️ Build application
         run: npm run build
-      
+
       - name: 💾 Cache build artifacts
         uses: actions/cache/save@v4
         with:
           path: dist
           key: dist-${{ github.sha }}
 
+  # ============================================
   # Job 3: Docker Build Test
+  # ============================================
   docker-test:
     name: 🐳 Docker Build Test
     runs-on: ubuntu-latest
     needs: build-test
-    
+
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v4
-      
+
       - name: 🐳 Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-      
-      - name: ✅ Build Docker image
+
+      - name: 🏗️ Build Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -82,72 +89,91 @@ jobs:
           tags: ai-bible-mate:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      
+
       - name: ✅ Test Docker container
         run: |
           docker run -d -p 8080:7860 --name test-container ai-bible-mate:test
-          sleep 5
-          HEALTH_CHECK=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/ || echo "000")
-          if [ "$HEALTH_CHECK" = "200" ]; then
-            echo "✅ Container is serving content!"
+
+          echo "⏳ Waiting for container startup..."
+          sleep 10
+
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/ || echo "000")
+
+          if [ "$HTTP_CODE" = "200" ]; then
+            echo "✅ Container is serving frontend successfully!"
           else
-            echo "❌ Health check failed with status: $HEALTH_CHECK"
+            echo "❌ Container health check failed with status: $HTTP_CODE"
             docker logs test-container
             exit 1
           fi
+
           docker stop test-container
           docker rm test-container
 
-  # Job 4: Deploy to Hugging Face (using Python pip install)
+  # ============================================
+  # Job 4: Deploy to Hugging Face Spaces
+  # ============================================
   deploy:
     name: 🚀 Deploy to Hugging Face Spaces
     runs-on: ubuntu-latest
     needs: docker-test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    
+
     steps:
+
       - name: 📥 Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      
+
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      
+
       - name: 📦 Install dependencies
         run: npm ci --force
-      
-      - name: 🏗️ Build for production
+
+      - name: 🏗️ Build production app
         run: npm run build
-      
+
+      # ============================================
+      # Setup Python
+      # ============================================
       - name: 🐍 Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-      
-      - name: 🔧 Install Hugging Face Hub (hf CLI via pip)
+
+      # ============================================
+      # Install HF CLI
+      # ============================================
+      - name: 🔧 Install Hugging Face CLI
         run: |
-          pip install huggingface-hub
-          echo "✅ huggingface-hub installed"
-      
+          pip install -U "huggingface_hub[cli]"
+          echo "✅ Hugging Face CLI installed"
+
+      # ============================================
+      # Login
+      # ============================================
       - name: 🔑 Login to Hugging Face
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          # Use python to login
-          python -c "from huggingface_hub import login; login(token='$HF_TOKEN')"
-          echo "✅ Logged in to Hugging Face"
-      
+          hf auth login --token $HF_TOKEN
+          hf auth whoami
+
+      # ============================================
+      # Generate README
+      # ============================================
       - name: 📝 Create Space README
         run: |
           cat > README.md << 'EOF'
           ---
           title: AI-Bible-Mate
           emoji: 📖
-          colorFrom: "yellow"
-          colorTo: "gray"
+          colorFrom: yellow
+          colorTo: gray
           sdk: docker
           app_port: 7860
           pinned: false
@@ -160,83 +186,105 @@ jobs:
 
           ## ✨ Features
 
-          - **📖 Complete Bible Reader**: Explore the World English Bible
-          - **🔍 Scripture Search**: Find verses across all 66 books
-          - **🏆 Quiz Quest**: Test knowledge across 5 progressive levels
-          - **📇 Study Mode**: AI-generated flashcards for memorization
-          - **📅 Daily Challenge**: Unique questions with streak tracking
-          - **🎨 Themes**: Light, Sepia, and Dark modes
+          - 📖 Complete Bible Reader
+          - 🔍 Scripture Search
+          - 🏆 Quiz Quest
+          - 📇 Study Flashcards
+          - 📅 Daily Challenges
+          - 🎨 Multiple Themes
 
-          ## 🔐 Environment Variables
+          ## 🚀 Built With
 
-          Add these secrets in your Space settings:
-
-          | Variable | Description | Required |
-          |----------|-------------|----------|
-          | `GEMINI_API_KEY` | Google Gemini API key | Yes |
-          | `DEEPSEEK_API_KEY` | DeepSeek API key | Optional |
+          - React
+          - TypeScript
+          - Vite
+          - Docker
+          - Nginx
 
           ## 📄 License
 
           MIT
-
-          [![CI/CD Pipeline](https://github.com/life2allsofts/AI-Bible-Mate/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/life2allsofts/AI-Bible-Mate/actions)
           EOF
-      
+
+      # ============================================
+      # Deploy
+      # ============================================
       - name: 🚀 Deploy to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          echo "🔄 Deploying to Hugging Face Space: ${{ env.HF_SPACE }}"
-          
-          # Use the upload_folder API from Python
-          python -c "
-          from huggingface_hub import HfApi
-          import os
-          
-          api = HfApi()
-          api.upload_folder(
-              folder_path='.',
-              repo_id='${{ env.HF_SPACE }}',
-              repo_type='space',
-              ignore_patterns=['node_modules', '.git', '.vite', 'logs', 'coverage', '.github', '__pycache__', '*.pyc']
-          )
-          print('✅ Upload complete!')
-          "
-          
-          echo "✅ Deployment triggered! Space is building..."
-      
-      - name: ⏳ Wait for build
+          echo "🚀 Deploying to Hugging Face Space..."
+
+          hf upload ${{ env.HF_SPACE }} . \
+            --repo-type space \
+            --exclude node_modules \
+            --exclude .git \
+            --exclude .github \
+            --exclude dist \
+            --exclude coverage \
+            --exclude logs \
+            --exclude __pycache__ \
+            --exclude "*.pyc" \
+            --exclude ".env" \
+            --exclude ".env.*"
+
+          echo "✅ Upload completed!"
+
+      # ============================================
+      # Wait for HF Build
+      # ============================================
+      - name: ⏳ Wait for Space Build
         run: |
-          echo "⏳ Waiting for Hugging Face to build the Space..."
-          sleep 30
-      
+          echo "⏳ Waiting for Hugging Face build..."
+          sleep 40
+
+      # ============================================
+      # Verify Deployment
+      # ============================================
       - name: 🔍 Verify deployment
         run: |
-          echo "🔍 Checking deployment status..."
+
+          APP_URL="https://Tetteh-Apotey-AI-Bible-Mate.hf.space"
+
+          echo "🌍 Checking deployment at:"
+          echo "$APP_URL"
+
           MAX_RETRIES=30
           RETRY_COUNT=0
-          APP_URL="https://${{ env.HF_SPACE }}"
-          
+
           while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
+
             HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" $APP_URL || echo "000")
-            
+
             if [ "$HTTP_CODE" = "200" ]; then
               echo "✅ Space is live!"
-              break
-            else
-              echo "⏳ Still building... (HTTP $HTTP_CODE) - attempt $((RETRY_COUNT+1))/$MAX_RETRIES"
-              sleep 15
-              RETRY_COUNT=$((RETRY_COUNT+1))
+              exit 0
             fi
+
+            echo "⏳ Still building... HTTP $HTTP_CODE"
+            sleep 15
+
+            RETRY_COUNT=$((RETRY_COUNT+1))
+
           done
-      
+
+          echo "❌ Deployment verification timed out"
+          exit 1
+
+      # ============================================
+      # Deployment Summary
+      # ============================================
       - name: 📊 Deployment Summary
         run: |
-          echo "========================================="
+          echo "======================================="
           echo "🎉 DEPLOYMENT SUCCESSFUL!"
-          echo "========================================="
-          echo "📱 App URL: https://${{ env.HF_SPACE }}"
-          echo "📝 Space Settings: https://huggingface.co/spaces/${{ env.HF_SPACE }}/settings"
-          echo "📊 Build Logs: https://huggingface.co/spaces/${{ env.HF_SPACE }}/logs"
-          echo "========================================="
+          echo "======================================="
+          echo "🌍 App URL:"
+          echo "https://Tetteh-Apotey-AI-Bible-Mate.hf.space"
+          echo ""
+          echo "⚙️ Space Settings:"
+          echo "https://huggingface.co/spaces/${{ env.HF_SPACE }}/settings"
+          echo ""
+          echo "📜 Build Logs:"
+          echo "https://huggingface.co/spaces/${{ env.HF_SPACE }}/logs"
+          echo "======================================="
