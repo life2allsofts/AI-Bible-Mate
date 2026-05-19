@@ -78,7 +78,7 @@ jobs:
 
           # 📖 AI-Bible-Mate
 
-          Your intelligent companion for scriptural study, reading, and growth. An AI-powered Bible application featuring a comprehensive Bible reader, interactive theological scholar, progressive quiz quests, and modern study system.
+          Your intelligent companion for scriptural study, reading, and growth.
 
           ## ✨ Features
 
@@ -92,13 +92,6 @@ jobs:
           - **📚 Verse Bookmarks**: Save and organize favorite passages
           - **🎨 Personalized Experience**: Light, Sepia, and Dark modes
           - **🎙️ Accessibility**: Voice-guided reading and speech-to-answer
-
-          ## 🛠️ Tech Stack
-
-          - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, Framer Motion
-          - **Backend**: Node.js, Express
-          - **AI Providers**: Google Gemini (primary) + DeepSeek (fallback)
-          - **Deployment**: Docker, Hugging Face Spaces
 
           ## 🔐 Environment Variables
 
@@ -123,7 +116,6 @@ jobs:
           *Built with faith and technology*
           EOF
           
-          # Replace the existing README.md with the HF version
           mv README_HF.md README.md
           echo "✅ Hugging Face README created"
       
@@ -209,37 +201,3 @@ jobs:
           echo "🔍 Health check: ${{ env.APP_URL }}/api/health"
           echo ""
           echo "🏗️ Build logs: ${{ env.HF_SPACE_URL }}/logs"
-
-  deploy-github:
-    name: 📦 Deploy to GitHub Packages (Optional)
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      packages: write
-      contents: read
-    
-    steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@v4
-      
-      - name: 🐳 Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      
-      - name: 🔑 Log in to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      
-      - name: 🏗️ Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:latest
-            ghcr.io/${{ github.repository }}:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
