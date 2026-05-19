@@ -1,3 +1,14 @@
+---
+title: AI-Bible-Mate
+emoji: 📖
+colorFrom: "#8B7E66"
+colorTo: "#4A443D"
+sdk: docker
+app_port: 7860
+pinned: false
+license: mit
+---
+
 # AI-Bible-Mate
 
 Your intelligent companion for scriptural study, reading, and growth. This AI-powered application features a comprehensive Bible reader, an interactive theological scholar for deep discussions, progressive quiz quests, and a modern study system with AI-generated flashcards.
@@ -35,6 +46,25 @@ Your intelligent companion for scriptural study, reading, and growth. This AI-po
 
 ---
 
+## 🏗️ Project Structure
+
+```text
+├── public/                 # Static assets
+│   └── bible-json/         # Local Bible data for faster loading
+├── src/
+│   ├── components/
+│   │   ├── ui/             # Reusable UI components (Settings, Chat, etc.)
+│   │   └── views/          # Main application views
+│   │       └── quiz/       # Sub-components for the Quiz Quest
+│   ├── hooks/              # Custom React hooks for logic reuse
+│   ├── types/              # Centralized TypeScript definitions
+│   ├── App.tsx             # Root React component
+│   └── main.tsx            # Frontend entry point
+├── server.ts               # Express backend with Gemini & Bible API integrations
+├── package.json            # Scripts & dependencies
+└── .env.example            # Environment variable template
+```
+
 ## Local Setup and Installation
 
 Follow these steps to run the application on your local machine.
@@ -60,15 +90,16 @@ npm install
 
 ### 4. Configure Environment Variables
 
-Create a `.env` file in the root directory and add your API key:
+Create a `.env` file in the root directory (you can copy `.env.example`) and add your keys:
 
 ```env
-GEMINI_API_KEY=your_actual_api_key_here
+GEMINI_API_KEY=your_actual_gemini_api_key
+DEEPSEEK_API_KEY=your_deepseek_api_key_for_fallback (optional)
 ```
 
 ### 5. Run the Application
 
-Start the development server:
+Start the development server (runs both frontend and backend):
 
 ```bash
 npm run dev
@@ -78,7 +109,7 @@ The application will be available at `http://localhost:3000`.
 
 ---
 
-## Version Control (Git) Instructions
+## 🏗️ Version Control (Git) Instructions
 
 To save your changes to a Git repository:
 
@@ -106,8 +137,14 @@ git push -u origin main
 
 ---
 
-## Deployment
+## 🛠️ Deployment & Production
 
-This app is designed to run in a containerized environment (like Google Cloud Run). 
-- **Build**: `npm run build`
-- **Start**: `npm start` (runs the bundled server at `dist/server.cjs`)
+This app is optimized for containerized environments (like Google Cloud Run) using a bundled server approach:
+
+1. **Build**: `npm run build`
+   - Compiles the React frontend into `dist/`.
+   - Bundles the Express `server.ts` into a standalone `dist/server.cjs` file using `esbuild`.
+2. **Start**: `npm start`
+   - Launches the production server: `node dist/server.cjs`.
+
+The server handles both the API endpoints and serving the static frontend files.
