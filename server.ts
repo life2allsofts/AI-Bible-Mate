@@ -86,72 +86,134 @@ async function startServer() {
     res.status(500).json({ error: fallbackMessage });
   };
 
-  // Helper to get AI response with DeepSeek fallback
-  const getAIResponse = async (options: {
-    prompt: string,
-    schema?: any,
-    model?: string,
-    systemInstruction?: string,
-    isChat?: boolean,
-    history?: any[]
-  }) => {
-    // Try Gemini first
-    try {
-      if (options.isChat) {
-        const chat = ai.chats.create({
-          model: options.model || "gemini-2.5-flash",
-          config: { systemInstruction: options.systemInstruction },
-          history: options.history || []
-        });
-        const result = await chat.sendMessage({ message: options.prompt });
-        return result.text;
-      } else {
-        const result = await withRetry(() => ai.models.generateContent({
-          model: options.model || "gemini-2.5-flash",
-          contents: options.prompt,
-          config: {
-            responseMimeType: "application/json",
-            responseSchema: options.schema
-          }
-        }));
-        return result.text;
-      }
-    } catch (err: any) {
-      const isQuotaError = err?.status === 429 || err?.message?.includes("429") || err?.message?.includes("quota");
-      
-      // If error is 429 and DeepSeek is configured, try DeepSeek
-      if (isQuotaError && process.env.DEEPSEEK_API_KEY) {
-        console.log("Gemini quota reached, falling back to DeepSeek...");
-        try {
-          return await callDeepSeek(options.prompt, options.systemInstruction, options.isChat, options.history);
-        } catch (dsErr) {
-          console.error("DeepSeek fallback failed:", dsErr);
-          throw err; // Throw original Gemini error if fallback fails
-        }
-      }
-      throw err;
-    }
-  };
+ // Helper to get AI response with automatic DeepSeek fallback
+const getAIResponse = async (options: {
+  prompt: string,
+  schema?: any,
+  model?: string,
+  systemInstruction?: string,
+  isChat?: boolean,
+  history?: any[]
+}) => {
 
-  // Retry helper for Gemini calls
-  const withRetry = async <T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> => {
-    let lastError;
-    for (let i = 0; i < maxRetries; i++) {
-      try {
-        return await fn();
-      } catch (err: any) {
-        lastError = err;
-        const is503 = err?.status === 503 || err?.message?.includes("503") || err?.message?.includes("UNAVAILABLE");
-        if (is503 && i < maxRetries - 1) {
-          console.log(`Gemini 503 detected, retrying (${i + 1}/${maxRetries})...`);
-          await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1))); // Exponential-ish backoff
-          continue;
+  // Try Gemini first
+  try {
+
+    // Chat-based requests
+    if (options.isChat) {
+      const chat = ai.chats.create({
+        model: options.model || "gemini-2.0-flash",
+        config: { systemInstruction: options.systemInstruction },
+        history: options.history || []
+      });
+
+      const result = await chat.sendMessage({
+        message: options.prompt
+      });
+
+      return result.text;
+    }
+
+    // Structured JSON/content generation requests
+    const result = await withRetry(() =>
+      ai.models.generateContent({
+        model: options.model || "gemini-2.0-flash",
+        contents: options.prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: options.schema
         }
+      })
+    );
+
+    return result.text;
+
+  } catch (err: any) {
+
+    // Determine whether Gemini failed due to:
+    // - Quota exhaustion (429)
+    // - Temporary overload/high demand (503)
+    const shouldFallback =
+      err?.status === 429 ||
+      err?.status === 503 ||
+      err?.message?.includes("429") ||
+      err?.message?.includes("503") ||
+      err?.message?.includes("quota") ||
+      err?.message?.includes("UNAVAILABLE");
+
+    // If Gemini fails and DeepSeek is configured,
+    // automatically switch to DeepSeek
+    if (shouldFallback && process.env.DEEPSEEK_API_KEY) {
+
+      console.log("Gemini unavailable, falling back to DeepSeek...");
+
+      try {
+        return await callDeepSeek(
+          options.prompt,
+          options.systemInstruction,
+          options.isChat,
+          options.history
+        );
+
+      } catch (dsErr) {
+
+        // If DeepSeek also fails,
+        // log the error and re-throw original Gemini error
+        console.error("DeepSeek fallback failed:", dsErr);
+
         throw err;
       }
     }
-    throw lastError;
-  };
+
+    // If no fallback applies, throw original error
+    throw err;
+  }
+};
+
+// Retry helper for temporary Gemini overloads
+const withRetry = async <T>(
+  fn: () => Promise<T>,
+  maxRetries = 2
+): Promise<T> => {
+
+  let lastError;
+
+  for (let i = 0; i < maxRetries; i++) {
+
+    try {
+      return await fn();
+
+    } catch (err: any) {
+
+      lastError = err;
+
+      // Detect temporary service overload
+      const is503 =
+        err?.status === 503 ||
+        err?.message?.includes("503") ||
+        err?.message?.includes("UNAVAILABLE");
+
+      // Retry only for temporary overload errors
+      if (is503 && i < maxRetries - 1) {
+
+        console.log(
+          `Gemini 503 detected, retrying (${i + 1}/${maxRetries})...`
+        );
+
+        // Small backoff delay before retrying
+        await new Promise(resolve =>
+          setTimeout(resolve, 1000 * (i + 1))
+        );
+
+        continue;
+      }
+
+      throw err;
+    }
+  }
+
+  throw lastError;
+};
 
   // API Route to generate Bible questions
   app.post("/api/quiz/questions", async (req, res) => {
