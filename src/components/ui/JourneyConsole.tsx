@@ -55,14 +55,21 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
             initial={{ scale: 0.95, y: 20 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.95, y: 20 }}
-            className={`w-full max-w-2xl rounded-[2.5rem] shadow-2xl p-6 sm:p-10 max-h-[90vh] overflow-y-auto transition-colors ${
+            className={`w-full max-w-2xl rounded-3xl sm:rounded-[2.5rem] shadow-2xl p-5 sm:p-10 max-h-[90vh] overflow-y-auto transition-colors relative ${
                isDark ? 'bg-gray-900 border border-gray-800' : isSilver ? 'bg-slate-50 border border-slate-200' : 'bg-white'
             }`}
           >
-            <div className="flex justify-between items-start mb-8">
-              <div className="flex-1">
-                <h2 className={`text-3xl font-serif ${isDark ? 'text-white' : 'text-[#4A443D]'}`}>Journey Console</h2>
-                <div className="flex gap-4 mt-4 overflow-x-auto pb-2 scrollbar-hide">
+            <button 
+              onClick={() => setIsMenuOpen(false)} 
+              className={`absolute top-4 right-4 p-2 rounded-full transition-colors z-10 ${isDark ? 'hover:bg-gray-800' : 'hover:bg-[#F5F1E6]'}`}
+              aria-label="Close Journey Console"
+            >
+              <X className="w-6 h-6 text-gray-400" />
+            </button>
+
+            <div className="flex flex-col mb-8 pr-8">
+              <h2 className={`text-2xl sm:text-3xl font-serif ${isDark ? 'text-white' : 'text-[#4A443D]'}`}>Journey Console</h2>
+              <div className="flex gap-2 sm:gap-4 mt-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 px-1">
                   {[
                     { id: 'help', label: 'Help', icon: <HelpCircle className="w-4 h-4" /> },
                     { id: 'stats', label: 'Stats', icon: <BarChart3 className="w-4 h-4" /> },
@@ -84,10 +91,6 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
                     </button>
                   ))}
                 </div>
-              </div>
-              <button onClick={() => setIsMenuOpen(false)} className={`p-2 rounded-full transition-colors ml-4 ${isDark ? 'hover:bg-gray-800' : 'hover:bg-[#F5F1E6]'}`}>
-                <X className="w-6 h-6 text-gray-400" />
-              </button>
             </div>
 
             <div className="space-y-10">
@@ -137,7 +140,7 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
 
               {activeTab === 'stats' && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className={`p-6 border rounded-[2rem] text-center ${
                        isDark ? 'bg-gray-800 border-gray-700' : isSilver ? 'bg-slate-100 border-slate-300' : 'bg-[#FDFCF8] border-[#EAE1D3]'
                     }`}>
@@ -209,7 +212,7 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
               )}
 
               {activeTab === 'achievements' && (
-                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-2 gap-4">
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {achievements.map((ach) => (
                     <div 
                       key={ach.id} 
@@ -302,3 +305,5 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
     </AnimatePresence>
   );
 };
+
+export default JourneyConsole;
