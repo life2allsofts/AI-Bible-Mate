@@ -11,7 +11,7 @@ export const useGameState = () => {
   const [stats, setStats] = useState<UserStats>({ totalQuestions: 0, totalCorrect: 0, categoryStats: {} });
   const [achievements, setAchievements] = useState<Achievement[]>(INITIAL_ACHIEVEMENTS);
   const [dailyState, setDailyState] = useState<DailyState>({ lastCompleted: null, streak: 0 });
-  const [theme, setTheme] = useState<'light' | 'sepia' | 'dark'>('light');
+  const [theme, setTheme] = useState<'light' | 'silver' | 'dark'>('light');
   const [isTimedMode, setIsTimedMode] = useState(false);
   const [isLocalMode, setIsLocalMode] = useState(false);
   const [prayers, setPrayers] = useState<Prayer[]>([]);

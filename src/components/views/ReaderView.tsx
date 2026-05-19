@@ -32,6 +32,7 @@ interface ReaderViewProps {
   setReaderBook: (v: string | null) => void;
   setReaderChapter: (v: number | null) => void;
   setSearchResults: (v: {reference: string, text: string}[]) => void;
+  theme: 'light' | 'silver' | 'dark';
 }
 
 export const ReaderView: React.FC<ReaderViewProps> = ({
@@ -39,8 +40,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   searchResults, isSearching, passageLoading, error, setError, isSelectingVerse, setIsSelectingVerse,
   isSelectingBook, setIsSelectingBook, handleBibleSearch, fetchChapter, 
   fetchChapterQuestions, toggleBookmark, bookmarks, setHighlightedVerse,
-  setView, setReaderBook, setReaderChapter, setSearchResults
+  setView, setReaderBook, setReaderChapter, setSearchResults,
+  theme
 }) => {
+  const isDark = theme === 'dark';
+  const isSilver = theme === 'silver';
   
   const speak = (text: string) => {
     window.speechSynthesis.cancel();
@@ -56,7 +60,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       className="space-y-8"
     >
       <div className="flex justify-between items-center">
-        <button onClick={() => setView('hub')} className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#8B7E66] hover:underline">
+        <button onClick={() => setView('hub')} className={`flex items-center gap-2 text-xs font-bold uppercase tracking-widest hover:underline ${
+          isDark ? 'text-gray-400' : 'text-[#8B7E66]'
+        }`}>
           <X className="w-4 h-4" /> Exit Reader
         </button>
         <div className="flex items-center gap-2">
@@ -66,7 +72,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               placeholder="Search Bible..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-4 py-2 bg-white border border-[#EAE1D3] rounded-full text-xs focus:outline-none focus:ring-1 focus:ring-[#8B7E66] w-48 transition-all focus:w-64"
+              className={`pl-8 pr-4 py-2 border rounded-full text-xs focus:outline-none focus:ring-1 transition-all focus:w-64 ${
+                isDark ? 'bg-gray-900 border-gray-800 text-white focus:ring-gray-700' : 
+                isSilver ? 'bg-slate-100 border-slate-300 focus:ring-slate-500' :
+                'bg-white border-[#EAE1D3] focus:ring-[#8B7E66]'
+              }`}
             />
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           </form>
@@ -74,23 +84,29 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-100 rounded-2xl text-red-700 text-xs flex justify-between items-center">
+        <div className={`p-4 border rounded-2xl text-xs flex justify-between items-center ${
+          isDark ? 'bg-red-900/20 border-red-900/50 text-red-200' : 'bg-red-50 border-red-100 text-red-700'
+        }`}>
           <p>{error}</p>
           <button onClick={() => setError(null)}><X className="w-4 h-4" /></button>
         </div>
       )}
 
       {searchResults.length > 0 && searchQuery && (
-        <div className="bg-white rounded-3xl border border-[#EAE1D3] p-8 space-y-6">
+        <div className={`rounded-3xl border p-8 space-y-6 ${
+          isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-[#EAE1D3]'
+        }`}>
           <div className="flex justify-between items-center">
             <h3 className="text-xl font-serif">Search Results</h3>
-            <button onClick={() => setSearchResults([])} className="text-xs text-[#8B7E66] font-bold uppercase">Clear</button>
+            <button onClick={() => setSearchResults([])} className="text-xs font-bold uppercase">Clear</button>
           </div>
           <div className="space-y-6 max-h-[50vh] overflow-y-auto pr-4 scrollbar-hide">
             {searchResults.map((res, i) => (
               <div 
                 key={`${res.reference}-${i}`} 
-                className="space-y-2 border-b border-dashed border-[#EAE1D3] pb-4 last:border-0 cursor-pointer hover:bg-[#F5F1E6]/30 p-2 rounded-xl transition-colors"
+                className={`space-y-2 border-b border-dashed pb-4 last:border-0 cursor-pointer p-2 rounded-xl transition-colors ${
+                  isDark ? 'border-gray-800 hover:bg-gray-800' : 'border-[#EAE1D3] hover:bg-[#F5F1E6]/30'
+                }`}
                 onClick={() => {
                   const match = res.reference.match(/^(.+)\s+(\d+):(\d+)$/);
                   if (match) {
@@ -109,7 +125,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   }
                 }}
               >
-                <p className="text-xs font-bold text-[#8B7E66] uppercase tracking-widest">{res.reference}</p>
+                <p className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-gray-400' : 'text-[#8B7E66]'}`}>{res.reference}</p>
                 <p className="text-sm font-serif leading-relaxed italic">"{res.text}"</p>
               </div>
             ))}
@@ -119,8 +135,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
       {passageLoading && (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <Loader2 className="w-8 h-8 text-[#8B7E66] animate-spin" />
-          <p className="text-xs font-bold uppercase tracking-widest text-[#8B7E66]">Opening the scrolls...</p>
+          <Loader2 className={`w-8 h-8 animate-spin ${isDark ? 'text-gray-600' : 'text-[#8B7E66]'}`} />
+          <p className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-gray-600' : 'text-[#8B7E66]'}`}>Opening the scrolls...</p>
         </div>
       )}
 
@@ -133,9 +149,13 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 setReaderBook(book.name);
                 setReaderChapter(null);
               }}
-              className="p-4 bg-white border border-[#EAE1D3] rounded-2xl text-center hover:border-[#8B7E66] hover:bg-[#FDFCF8] transition-all group"
+              className={`p-4 border rounded-2xl text-center transition-all group ${
+                isDark ? 'bg-gray-900 border-gray-800 hover:border-gray-600 hover:bg-gray-800' : 
+                isSilver ? 'bg-slate-100 border-slate-300 hover:border-slate-500' :
+                'bg-white border-[#EAE1D3] hover:border-[#8B7E66] hover:bg-[#FDFCF8]'
+              }`}
             >
-              <p className="text-sm font-bold text-[#4A443D] group-hover:text-[#8B7E66]">{book.name}</p>
+              <p className={`text-sm font-bold group-hover:text-[#8B7E66] transition-colors ${isDark ? 'text-white' : isSilver ? 'text-slate-800' : 'text-[#4A443D]'}`}>{book.name}</p>
               <p className="text-[10px] text-gray-400 uppercase tracking-tighter">{book.chapters} Chapters</p>
             </button>
           ))}
@@ -145,12 +165,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       {readerBook && !readerChapter && !isSelectingBook && (
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <button onClick={() => setReaderBook(null)} className="text-[#8B7E66]">
+            <button onClick={() => setReaderBook(null)} className={isDark ? 'text-gray-400' : 'text-[#8B7E66]'}>
               <ChevronRight className="w-5 h-5 rotate-180" />
             </button>
             <button 
               onClick={() => setIsSelectingBook(true)}
-              className="text-3xl font-serif hover:text-amber-600 transition-colors"
+              className={`text-3xl font-serif transition-colors ${isDark ? 'text-white hover:text-amber-400' : 'hover:text-amber-600'}`}
             >
               {readerBook}
             </button>
@@ -163,7 +183,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   fetchChapter(readerBook, i + 1);
                   setIsSelectingVerse(true);
                 }}
-                className="aspect-square flex items-center justify-center bg-white border border-[#EAE1D3] rounded-xl text-sm font-medium hover:border-[#8B7E66] hover:bg-[#FDFCF8] transition-all"
+                className={`aspect-square flex items-center justify-center border rounded-xl text-sm font-medium transition-all ${
+                  isDark ? 'bg-gray-900 border-gray-800 hover:border-gray-600 hover:bg-gray-800 text-white' : 
+                  isSilver ? 'bg-slate-100 border-slate-300 hover:border-slate-500 hover:bg-slate-200 text-slate-800' :
+                  'bg-white border-[#EAE1D3] hover:border-[#8B7E66] hover:bg-[#FDFCF8]'
+                }`}
               >
                 {i + 1}
               </button>
@@ -175,18 +199,18 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       {readerBook && readerChapter && isSelectingVerse && !passageLoading && (
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <button onClick={() => setIsSelectingVerse(false)} className="text-[#8B7E66]">
+            <button onClick={() => setIsSelectingVerse(false)} className={isDark ? 'text-gray-400' : 'text-[#8B7E66]'}>
               <ChevronRight className="w-5 h-5 rotate-180" />
             </button>
             <button 
               onClick={() => setIsSelectingBook(true)}
-              className="text-3xl font-serif hover:text-amber-600 transition-colors"
+              className={`text-3xl font-serif transition-colors ${isDark ? 'text-white hover:text-amber-400' : 'hover:text-amber-600'}`}
             >
               {readerBook}
             </button>
-            <span className="text-3xl font-serif">{readerChapter}</span>
+            <span className={`text-3xl font-serif ${isDark ? 'text-white' : ''}`}>{readerChapter}</span>
           </div>
-          <p className="text-xs font-bold uppercase tracking-widest text-[#8B7E66]">Select a Verse</p>
+          <p className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-gray-500' : 'text-[#8B7E66]'}`}>Select a Verse</p>
           <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
             {readerVerses.map((v) => (
               <button 
@@ -198,7 +222,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                     document.getElementById(`v-${v.number}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                   }, 100);
                 }}
-                className="aspect-square flex items-center justify-center bg-white border border-[#EAE1D3] rounded-lg text-xs font-bold text-[#8B7E66] hover:bg-[#8B7E66] hover:text-white transition-all shadow-sm"
+                className={`aspect-square flex items-center justify-center border rounded-lg text-xs font-bold transition-all shadow-sm ${
+                   isDark ? 'bg-gray-900 border-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white' : 
+                   'bg-white border-[#EAE1D3] text-[#8B7E66] hover:bg-[#8B7E66] hover:text-white'
+                }`}
               >
                 {v.number}
               </button>
@@ -210,10 +237,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       {readerBook && isSelectingBook && !passageLoading && (
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <button onClick={() => setIsSelectingBook(false)} className="text-[#8B7E66]">
+            <button onClick={() => setIsSelectingBook(false)} className={isDark ? 'text-gray-400' : 'text-[#8B7E66]'}>
               <ChevronRight className="w-5 h-5 rotate-180" />
             </button>
-            <h2 className="text-3xl font-serif">Select Book</h2>
+            <h2 className={`text-3xl font-serif ${isDark ? 'text-white' : ''}`}>Select Book</h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 max-h-[60vh] overflow-y-auto pr-2 scrollbar-hide">
             {ALL_BOOKS.map((book) => (
@@ -225,9 +252,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                   setIsSelectingBook(false);
                   setIsSelectingVerse(false);
                 }}
-                className={`p-4 bg-white border rounded-2xl text-center hover:border-[#8B7E66] hover:bg-[#FDFCF8] transition-all group ${readerBook === book.name ? 'border-[#8B7E66] ring-1 ring-[#8B7E66]' : 'border-[#EAE1D3]'}`}
+                className={`p-4 border rounded-2xl text-center transition-all group ${
+                  isDark ? (readerBook === book.name ? 'bg-gray-800 border-amber-500 ring-1 ring-amber-500' : 'bg-gray-900 border-gray-800 hover:bg-gray-800') : 
+                  (readerBook === book.name ? 'bg-white border-[#8B7E66] ring-1 ring-[#8B7E66]' : 'bg-white border-[#EAE1D3] hover:bg-[#FDFCF8]')
+                }`}
               >
-                <p className="text-sm font-bold text-[#4A443D] group-hover:text-[#8B7E66]">{book.name}</p>
+                <p className={`text-sm font-bold group-hover:text-[#8B7E66] ${isDark ? 'text-white' : 'text-[#4A443D]'}`}>{book.name}</p>
                 <p className="text-[10px] text-gray-400 uppercase tracking-tighter">{book.chapters} Chapters</p>
               </button>
             ))}
@@ -237,30 +267,38 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
       {readerBook && readerChapter && !isSelectingVerse && !isSelectingBook && (
         <div className="space-y-8 pb-20">
-          <div className="flex justify-between items-center bg-white p-4 rounded-full border border-[#EAE1D3] sticky top-20 z-40">
+          <div className={`flex justify-between items-center p-4 rounded-full sticky top-20 z-40 transition-colors ${
+             isDark ? 'bg-gray-900 border border-gray-800' : 
+             isSilver ? 'bg-slate-200 border border-slate-300' :
+             'bg-white border border-[#EAE1D3]'
+          }`}>
             <div className="flex items-center gap-3">
-              <button onClick={() => { setReaderChapter(null); setIsSelectingVerse(false); }} className="p-1 hover:bg-[#F5F1E6] rounded-full">
-                <ChevronRight className="w-4 h-4 rotate-180" />
+              <button onClick={() => { setReaderChapter(null); setIsSelectingVerse(false); }} className={`p-1 rounded-full ${isDark ? 'hover:bg-gray-800' : 'hover:bg-[#F5F1E6]'}`}>
+                <ChevronRight className={`w-4 h-4 rotate-180 ${isDark ? 'text-white' : ''}`} />
               </button>
               <div className="flex items-center">
                 <button 
                   onClick={() => setIsSelectingBook(true)}
-                  className="font-serif text-lg hover:text-amber-600 transition-colors flex items-center gap-1"
+                  className={`font-serif text-lg transition-colors flex items-center gap-1 ${isDark ? 'text-white hover:text-amber-400' : 'hover:text-amber-600'}`}
                   title="Change Book"
                 >
                   {readerBook}
                 </button>
-                <span className="font-serif text-lg ml-1">{readerChapter}</span>
+                <span className={`font-serif text-lg ml-1 ${isDark ? 'text-white' : ''}`}>{readerChapter}</span>
               </div>
               <button 
                 onClick={() => setIsSelectingVerse(true)}
-                className="text-[10px] font-bold uppercase tracking-widest text-amber-600 hover:bg-amber-50 px-3 py-1 rounded-full border border-amber-100 transition-colors"
+                className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border transition-colors ${
+                   isDark ? 'text-amber-400 bg-amber-900/20 border-amber-900/50 hover:bg-amber-900/40' : 'text-amber-600 bg-amber-50 border-amber-100 hover:bg-amber-100'
+                }`}
               >
                 Verse Select
               </button>
               <button 
                 onClick={() => fetchChapterQuestions(readerBook, readerChapter)}
-                className="text-[10px] font-bold uppercase tracking-widest text-indigo-600 hover:bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100 transition-colors flex items-center gap-1"
+                className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border transition-colors flex items-center gap-1 ${
+                   isDark ? 'text-indigo-400 bg-indigo-900/20 border-indigo-900/50 hover:bg-indigo-900/40' : 'text-indigo-600 bg-indigo-50 border-indigo-100 hover:bg-indigo-100'
+                }`}
                 title="Quiz on this Chapter"
               >
                 <Trophy className="w-3 h-3" />
@@ -277,27 +315,31 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 initial={{ opacity: 0, backgroundColor: 'rgba(251, 191, 36, 0)' }}
                 animate={{ 
                   opacity: 1,
-                  backgroundColor: highlightedVerse === v.number ? 'rgba(251, 191, 36, 0.1)' : 'rgba(251, 191, 36, 0)',
+                  backgroundColor: highlightedVerse === v.number ? (isDark ? 'rgba(251, 191, 36, 0.05)' : 'rgba(251, 191, 36, 0.1)') : 'rgba(251, 191, 36, 0)',
                 }}
-                className={`group relative pl-10 py-1.5 transition-all cursor-pointer rounded-lg ${highlightedVerse === v.number ? 'ring-1 ring-amber-200' : 'hover:bg-[#F5F1E6]/20'}`}
+                className={`group relative pl-10 py-1.5 transition-all cursor-pointer rounded-lg ${
+                  highlightedVerse === v.number ? (isDark ? 'ring-1 ring-amber-900' : 'ring-1 ring-amber-200') : (isDark ? 'hover:bg-gray-800/40' : 'hover:bg-[#F5F1E6]/20')
+                }`}
                 onClick={() => setHighlightedVerse(v.number === highlightedVerse ? null : v.number)}
               >
-                <span className={`absolute left-2 top-2 text-[11px] font-black w-6 text-center transition-colors ${highlightedVerse === v.number ? 'text-amber-600' : 'text-amber-700'}`}>
+                <span className={`absolute left-2 top-2 text-[11px] font-black w-6 text-center transition-colors ${
+                   highlightedVerse === v.number ? 'text-amber-500' : (isDark ? 'text-gray-600' : 'text-amber-700')
+                }`}>
                   {v.number}
                 </span>
-                <p className="text-lg font-serif leading-relaxed text-[#4A443D]">
+                <p className={`text-lg font-serif leading-relaxed ${isDark ? 'text-gray-300' : 'text-[#4A443D]'}`}>
                   {v.text}
                 </p>
                 <div className="flex gap-4 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button 
                     onClick={(e) => { e.stopPropagation(); speak(v.text); }}
-                    className="text-[9px] uppercase font-bold text-[#8B7E66] flex items-center gap-1"
+                    className={`text-[9px] uppercase font-bold flex items-center gap-1 ${isDark ? 'text-gray-500 hover:text-white' : 'text-[#8B7E66]'}`}
                   >
                     <Speaker className="w-2.5 h-2.5" /> Read
                   </button>
                   <button 
                     onClick={(e) => { e.stopPropagation(); toggleBookmark(`${readerBook} ${readerChapter}:${v.number}`, v.text); }}
-                    className="text-[9px] uppercase font-bold text-[#8B7E66] flex items-center gap-1"
+                    className={`text-[9px] uppercase font-bold flex items-center gap-1 ${isDark ? 'text-gray-500 hover:text-white' : 'text-[#8B7E66]'}`}
                   >
                     <BookOpen className="w-2.5 h-2.5" /> Bookmark
                   </button>

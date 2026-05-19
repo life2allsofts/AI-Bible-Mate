@@ -69,6 +69,11 @@ export default function App() {
     isTimedMode, setIsTimedMode, prayers, setPrayers, saveStats, toggleBookmark, 
     saveHighScore, updateDailyStreak, isLocalMode, setIsLocalMode
   } = useGameState();
+
+  useEffect(() => {
+    // Sync theme to body class if needed (optional but good for some components)
+    document.documentElement.className = theme;
+  }, [theme]);
   
   const { 
     questions, setQuestions, flashcards, setFlashcards, readerVerses, setReaderVerses,
@@ -313,7 +318,7 @@ export default function App() {
   return (
     <div className={`min-h-screen flex flex-col font-sans transition-colors duration-500 overflow-x-hidden ${
       theme === 'light' ? 'bg-[#FAF8F4] text-[#4A443D]' : 
-      theme === 'sepia' ? 'bg-[#F4ECD8] text-[#5C4033]' : 
+      theme === 'silver' ? 'bg-slate-50 text-slate-800' : 
       'bg-[#121212] text-[#E0E0E0]'
     }`}>
       <audio ref={audioRef} src={BG_MUSIC} loop />
@@ -332,11 +337,13 @@ export default function App() {
           {view === 'hub' && status !== 'loading' && (
              <HubView 
                 setView={setView} setStatus={setStatus} handleDaily={handleDaily} 
+                setIsMenuOpen={setIsMenuOpen}
                 fetchPopularQuestions={handlePopular}
                 error={error} setError={setError} 
                 isLocalMode={isLocalMode} setIsLocalMode={setIsLocalMode} 
                 quotaExceeded={quotaExceeded} setQuotaExceeded={setQuotaExceeded}
                 hasFlashcards={flashcards.length > 0} fetchFlashcards={handleStudyMode}
+                theme={theme}
              />
           )}
 
@@ -353,6 +360,7 @@ export default function App() {
                toggleBookmark={toggleBookmark} bookmarks={bookmarks} setHighlightedVerse={setHighlightedVerse}
                setView={setView} setReaderBook={setReaderBook} setReaderChapter={setReaderChapter}
                setSearchResults={setSearchResults}
+               theme={theme}
             />
           )}
 
@@ -361,6 +369,7 @@ export default function App() {
               setView={setView} setStatus={setStatus} flashcards={flashcards} cardIdx={cardIdx}
               setCardIdx={setCardIdx} isFlipped={isFlipped} setIsFlipped={setIsFlipped}
               studyTopic={studyTopic} setStudyTopic={setStudyTopic} fetchFlashcards={handleStudyMode}
+              theme={theme}
             />
           )}
 
@@ -374,6 +383,7 @@ export default function App() {
                   setView={setView} error={error} setError={setError}
                   quotaExceeded={quotaExceeded} setIsLocalMode={setIsLocalMode}
                   highScores={highScores}
+                  theme={theme}
                 />
               )}
               
@@ -387,6 +397,7 @@ export default function App() {
                   toggleBookmark={toggleBookmark} handleAnswer={handleAnswer}
                   handleNext={handleNext} setIsScholarOpen={setIsScholarOpen}
                   setScholarMessages={setScholarMessages} setView={setView} setStatus={setStatus}
+                  theme={theme}
                 />
               )}
 
@@ -394,6 +405,7 @@ export default function App() {
                 <QuizGameOver 
                    score={score} total={questions.length} level={level}
                    fetchQuestions={() => handleStart()} setView={setView} setStatus={setStatus}
+                   theme={theme}
                 />
               )}
 
@@ -401,6 +413,7 @@ export default function App() {
                 <LevelUnlocked 
                   level={level} handleNextLevel={handleNextLevel} setView={setView}
                   setStatus={setStatus} setLevel={setLevel} shareScore={shareScore} copied={copied}
+                  theme={theme}
                 />
               )}
             </>
@@ -423,6 +436,7 @@ export default function App() {
         scholarMessages={scholarMessages} scholarInput={scholarInput}
         setScholarInput={setScholarInput} isScholarLoading={isScholarLoading}
         handleScholarChat={handleScholarChat}
+        theme={theme}
       />
 
       <JourneyConsole 
@@ -441,14 +455,21 @@ export default function App() {
                 setIsMenuOpen(false);
             }
         }}
+        theme={theme}
       />
 
       <LegalAttribution isLegalOpen={isLegalOpen} setIsLegalOpen={setIsLegalOpen} />
 
-      <footer className="w-full py-8 px-6 mt-auto border-t border-[#EAE1D3] bg-[#FDFCF8]">
+      <footer className={`w-full py-8 px-6 mt-auto border-t transition-colors duration-500 ${
+        theme === 'dark' ? 'bg-[#0a0a0a] border-gray-800' : 
+        theme === 'silver' ? 'bg-slate-100 border-slate-200' : 
+        'bg-[#FDFCF8] border-[#EAE1D3]'
+      }`}>
         <div className="max-w-2xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-[10px] text-[#A89D88]">© {new Date().getFullYear()} • Bible data: <a href="https://api.bible" target="_blank" rel="noreferrer" className="underline">API.Bible</a></p>
-          <button onClick={() => setIsLegalOpen(true)} className="text-[10px] font-bold text-[#8B7E66] hover:underline">Legal & Attribution</button>
+          <p className={`text-[10px] ${theme === 'dark' ? 'text-gray-500' : 'text-[#A89D88]'}`}>© {new Date().getFullYear()} • Bible data: <a href="https://api.bible" target="_blank" rel="noreferrer" className="underline">API.Bible</a></p>
+          <button onClick={() => setIsLegalOpen(true)} className={`text-[10px] font-bold hover:underline ${
+            theme === 'dark' ? 'text-blue-400' : 'text-[#8B7E66]'
+          }`}>Legal & Attribution</button>
         </div>
       </footer>
     </div>

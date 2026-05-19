@@ -15,6 +15,7 @@ interface JourneyConsoleProps {
   setPrayers: (prayers: Prayer[]) => void;
   toggleBookmark: (ref: string, text: string) => void;
   onBookmarkClick: (bookmark: Bookmark) => void;
+  theme: 'light' | 'silver' | 'dark';
 }
 
 /**
@@ -32,7 +33,11 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
   setPrayers,
   toggleBookmark,
   onBookmarkClick,
+  theme
 }) => {
+  const isDark = theme === 'dark';
+  const isSilver = theme === 'silver';
+
   return (
     <AnimatePresence>
       {isMenuOpen && (
@@ -41,18 +46,22 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-[#2D2926]/40 backdrop-blur-sm"
+          className={`fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 backdrop-blur-sm ${
+             isDark ? 'bg-black/60' : 'bg-[#2D2926]/40'
+          }`}
         >
           <motion.div 
             key="journey-console-content"
             initial={{ scale: 0.95, y: 20 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.95, y: 20 }}
-            className="w-full max-w-2xl bg-white rounded-[2.5rem] shadow-2xl p-6 sm:p-10 max-h-[90vh] overflow-y-auto"
+            className={`w-full max-w-2xl rounded-[2.5rem] shadow-2xl p-6 sm:p-10 max-h-[90vh] overflow-y-auto transition-colors ${
+               isDark ? 'bg-gray-900 border border-gray-800' : isSilver ? 'bg-slate-50 border border-slate-200' : 'bg-white'
+            }`}
           >
             <div className="flex justify-between items-start mb-8">
               <div className="flex-1">
-                <h2 className="text-3xl font-serif text-[#4A443D]">Journey Console</h2>
+                <h2 className={`text-3xl font-serif ${isDark ? 'text-white' : 'text-[#4A443D]'}`}>Journey Console</h2>
                 <div className="flex gap-4 mt-4 overflow-x-auto pb-2 scrollbar-hide">
                   {[
                     { id: 'help', label: 'Help', icon: <HelpCircle className="w-4 h-4" /> },
@@ -66,8 +75,8 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
                       onClick={() => setActiveTab(tab.id as any)}
                       className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
                         activeTab === tab.id 
-                          ? 'bg-[#8B7E66] text-white shadow-md' 
-                          : 'bg-[#F5F1E6] text-[#8B7E66] hover:bg-[#EAE1D3]'
+                          ? (isDark ? 'bg-amber-600 text-white shadow-md' : isSilver ? 'bg-slate-600 text-white shadow-md' : 'bg-[#8B7E66] text-white shadow-md') 
+                          : (isDark ? 'bg-gray-800 text-gray-500 hover:bg-gray-700' : isSilver ? 'bg-slate-200 text-slate-600 hover:bg-slate-300' : 'bg-[#F5F1E6] text-[#8B7E66] hover:bg-[#EAE1D3]')
                       }`}
                     >
                       {tab.icon}
@@ -76,7 +85,7 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
                   ))}
                 </div>
               </div>
-              <button onClick={() => setIsMenuOpen(false)} className="p-2 hover:bg-[#F5F1E6] rounded-full transition-colors ml-4">
+              <button onClick={() => setIsMenuOpen(false)} className={`p-2 rounded-full transition-colors ml-4 ${isDark ? 'hover:bg-gray-800' : 'hover:bg-[#F5F1E6]'}`}>
                 <X className="w-6 h-6 text-gray-400" />
               </button>
             </div>
@@ -85,7 +94,7 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
               {activeTab === 'help' && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-10">
                   <section>
-                    <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#8B7E66] mb-4">
+                    <h3 className={`flex items-center gap-2 text-xs font-bold uppercase tracking-widest mb-4 ${isDark ? 'text-amber-500/60' : 'text-[#8B7E66]'}`}>
                       Quick Start Tutorial
                     </h3>
                     <div className="grid gap-3">
@@ -95,16 +104,18 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
                         { title: "Use Hints", body: "Stuck? Click the lightbulb for a nudge. It won't cost you anything but your pride!" },
                         { title: "Daily Challenge", body: "Complete the unique daily question to build your streak and stay consistent." }
                       ].map((step, i) => (
-                        <div key={i} className="p-4 bg-[#F5F1E6] rounded-2xl border border-[#EAE1D3]">
-                          <p className="font-bold text-[#4A443D] text-sm mb-1">{step.title}</p>
-                          <p className="text-xs text-[#6B6158] leading-relaxed">{step.body}</p>
+                        <div key={i} className={`p-4 rounded-2xl border ${
+                           isDark ? 'bg-gray-800 border-gray-700' : isSilver ? 'bg-slate-100 border-slate-200' : 'bg-[#F5F1E6] border-[#EAE1D3]'
+                        }`}>
+                          <p className={`font-bold text-sm mb-1 ${isDark ? 'text-white' : 'text-[#4A443D]'}`}>{step.title}</p>
+                          <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-500' : 'text-[#6B6158]'}`}>{step.body}</p>
                         </div>
                       ))}
                     </div>
                   </section>
 
                   <section>
-                    <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#8B7E66] mb-4">
+                    <h3 className={`flex items-center gap-2 text-xs font-bold uppercase tracking-widest mb-4 ${isDark ? 'text-amber-500/60' : 'text-[#8B7E66]'}`}>
                       Frequently Asked Questions
                     </h3>
                     <div className="space-y-6">
@@ -115,8 +126,8 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
                         { q: "What is the streak counter?", a: "The streak counter shown next to the Daily Challenge tracks how many consecutive days you've completed the daily question." }
                       ].map((faq, i) => (
                         <div key={i}>
-                          <p className="font-bold text-[#4A443D] text-sm mb-1">Q: {faq.q}</p>
-                          <p className="text-sm text-[#6B6158] leading-relaxed">{faq.a}</p>
+                          <p className={`font-bold text-sm mb-1 ${isDark ? 'text-white' : 'text-[#4A443D]'}`}>Q: {faq.q}</p>
+                          <p className={`text-sm leading-relaxed ${isDark ? 'text-gray-500' : 'text-[#6B6158]'}`}>{faq.a}</p>
                         </div>
                       ))}
                     </div>
@@ -127,28 +138,32 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
               {activeTab === 'stats' && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="p-6 bg-[#FDFCF8] border border-[#EAE1D3] rounded-[2rem] text-center">
-                      <p className="text-3xl font-serif text-[#4A443D]">{stats.totalQuestions}</p>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#8B7E66]">Questions</p>
+                    <div className={`p-6 border rounded-[2rem] text-center ${
+                       isDark ? 'bg-gray-800 border-gray-700' : isSilver ? 'bg-slate-100 border-slate-300' : 'bg-[#FDFCF8] border-[#EAE1D3]'
+                    }`}>
+                      <p className={`text-3xl font-serif ${isDark ? 'text-white' : 'text-[#4A443D]'}`}>{stats.totalQuestions}</p>
+                      <p className={`text-[10px] font-bold uppercase tracking-widest ${isDark ? 'text-amber-500/60' : isSilver ? 'text-slate-500' : 'text-[#8B7E66]'}`}>Questions</p>
                     </div>
-                    <div className="p-6 bg-[#FDFCF8] border border-[#EAE1D3] rounded-[2rem] text-center">
-                      <p className="text-3xl font-serif text-[#8B7E66]">{stats.totalQuestions > 0 ? Math.round((stats.totalCorrect / stats.totalQuestions) * 100) : 0}%</p>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#8B7E66]">Accuracy</p>
+                    <div className={`p-6 border rounded-[2rem] text-center ${
+                       isDark ? 'bg-gray-800 border-gray-700' : isSilver ? 'bg-slate-100 border-slate-300' : 'bg-[#FDFCF8] border-[#EAE1D3]'
+                    }`}>
+                      <p className={`text-3xl font-serif ${isDark ? 'text-amber-500' : isSilver ? 'text-slate-700' : 'text-[#8B7E66]'}`}>{stats.totalQuestions > 0 ? Math.round((stats.totalCorrect / stats.totalQuestions) * 100) : 0}%</p>
+                      <p className={`text-[10px] font-bold uppercase tracking-widest ${isDark ? 'text-amber-500/60' : isSilver ? 'text-slate-500' : 'text-[#8B7E66]'}`}>Accuracy</p>
                     </div>
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-[#8B7E66] mb-4">Category Breakdown</h4>
+                    <h4 className={`text-xs font-bold uppercase tracking-widest mb-4 ${isDark ? 'text-amber-500/60' : 'text-[#8B7E66]'}`}>Category Breakdown</h4>
                     <div className="space-y-3">
                       {Object.entries(stats.categoryStats).map(([cat, val]) => {
                         const stat = val as { total: number; correct: number };
                         return (
                           <div key={cat} className="space-y-1">
-                            <div className="flex justify-between text-xs font-bold text-[#4A443D]">
+                            <div className={`flex justify-between text-xs font-bold ${isDark ? 'text-gray-300' : 'text-[#4A443D]'}`}>
                               <span>{cat}</span>
                               <span>{stat.total > 0 ? Math.round((stat.correct / stat.total) * 100) : 0}%</span>
                             </div>
-                            <div className="h-1.5 w-full bg-[#F5F1E6] rounded-full overflow-hidden">
-                              <div className="h-full bg-[#8B7E66]" style={{ width: `${stat.total > 0 ? (stat.correct / stat.total) * 100 : 0}%` }} />
+                            <div className={`h-1.5 w-full rounded-full overflow-hidden ${isDark ? 'bg-gray-800' : isSilver ? 'bg-slate-200' : 'bg-[#F5F1E6]'}`}>
+                              <div className={`h-full ${isDark ? 'bg-amber-600' : isSilver ? 'bg-slate-500' : 'bg-[#8B7E66]'}`} style={{ width: `${stat.total > 0 ? (stat.correct / stat.total) * 100 : 0}%` }} />
                             </div>
                           </div>
                         );
@@ -169,17 +184,21 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
                     bookmarks.map((b) => (
                       <div 
                         key={b.ref} 
-                        className="p-6 bg-[#FDFCF8] border border-[#EAE1D3] rounded-[2rem] relative group cursor-pointer hover:border-[#8B7E66] transition-all"
+                        className={`p-6 border rounded-[2rem] relative group cursor-pointer transition-all ${
+                           isDark ? 'bg-gray-800 border-gray-700 hover:border-amber-600' : 
+                           isSilver ? 'bg-slate-100 border-slate-300 hover:border-slate-500' :
+                           'bg-[#FDFCF8] border-[#EAE1D3] hover:border-[#8B7E66]'
+                        }`}
                         onClick={() => onBookmarkClick(b)}
                       >
-                        <p className="text-xs font-bold text-[#8B7E66] mb-2 uppercase tracking-widest">{b.ref}</p>
-                        <p className="text-sm font-serif leading-relaxed text-[#4A443D] italic">"{b.text}"</p>
+                        <p className={`text-xs font-bold mb-2 uppercase tracking-widest ${isDark ? 'text-amber-500/60' : 'text-[#8B7E66]'}`}>{b.ref}</p>
+                        <p className={`text-sm font-serif leading-relaxed italic ${isDark ? 'text-gray-300' : 'text-[#4A443D]'}`}>"{b.text}"</p>
                         <button 
                           onClick={(e) => {
                             e.stopPropagation();
                             toggleBookmark(b.ref, b.text);
                           }}
-                          className="absolute top-4 right-4 text-red-300 hover:text-red-500 transition-colors"
+                          className={`absolute top-4 right-4 transition-colors ${isDark ? 'text-red-900/60 hover:text-red-500' : 'text-red-300 hover:text-red-500'}`}
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -195,12 +214,14 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
                     <div 
                       key={ach.id} 
                       className={`p-6 rounded-[2rem] border transition-all ${
-                        ach.unlocked ? 'bg-white border-[#8B7E66] shadow-sm' : 'bg-gray-50 border-gray-200 grayscale opacity-50'
+                        ach.unlocked 
+                          ? (isDark ? 'bg-gray-800 border-amber-600 shadow-sm' : 'bg-white border-[#8B7E66] shadow-sm') 
+                          : (isDark ? 'bg-gray-950 border-gray-800 grayscale opacity-30' : 'bg-gray-50 border-gray-200 grayscale opacity-50')
                       }`}
                     >
                       <div className="text-3xl mb-2">{ach.icon}</div>
-                      <p className="font-bold text-[#4A443D] text-xs mb-1 uppercase tracking-wider">{ach.title}</p>
-                      <p className="text-[10px] text-[#6B6158] leading-tight">{ach.description}</p>
+                      <p className={`font-bold text-xs mb-1 uppercase tracking-wider ${isDark ? 'text-white' : 'text-[#4A443D]'}`}>{ach.title}</p>
+                      <p className={`text-[10px] leading-tight ${isDark ? 'text-gray-600' : 'text-[#6B6158]'}`}>{ach.description}</p>
                     </div>
                   ))}
                 </motion.div>
@@ -208,14 +229,18 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
 
               {activeTab === 'prayers' && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-                  <div className="p-6 bg-[#F5F1E6] rounded-[2rem] border border-[#EAE1D3]">
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-[#8B7E66] mb-4">Add a Prayer Note</h4>
+                  <div className={`p-6 rounded-[2rem] border ${
+                     isDark ? 'bg-gray-800 border-gray-700' : 'bg-[#F5F1E6] border-[#EAE1D3]'
+                  }`}>
+                    <h4 className={`text-xs font-bold uppercase tracking-widest mb-4 ${isDark ? 'text-amber-500/60' : 'text-[#8B7E66]'}`}>Add a Prayer Note</h4>
                     <div className="flex gap-2">
                       <input 
                         type="text" 
                         id="new-prayer"
                         placeholder="What is on your heart today?"
-                        className="flex-1 bg-white px-4 py-2 rounded-xl text-sm border border-[#EAE1D3] focus:outline-none focus:ring-1 focus:ring-[#8B7E66]"
+                        className={`flex-1 px-4 py-2 rounded-xl text-sm border outline-none focus:ring-1 transition-all ${
+                           isDark ? 'bg-gray-900 text-white border-gray-800 focus:ring-amber-500' : 'bg-white border-[#EAE1D3] focus:ring-[#8B7E66]'
+                        }`}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             const input = e.currentTarget;
@@ -229,14 +254,16 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
                         }}
                       />
                     </div>
-                    <p className="text-[10px] text-gray-400 mt-2">Press Enter to save your note.</p>
+                    <p className={`text-[10px] mt-2 ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>Press Enter to save your note.</p>
                   </div>
                   <div className="space-y-3">
                     {prayers.map(p => (
-                      <div key={p.id} className="p-4 bg-white border border-[#EAE1D3] rounded-2xl flex justify-between items-start group">
+                      <div key={p.id} className={`p-4 border rounded-2xl flex justify-between items-start group transition-colors ${
+                         isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-[#EAE1D3]'
+                      }`}>
                         <div>
-                          <p className="text-xs text-[#8B7E66] font-bold mb-1">{p.date}</p>
-                          <p className="text-sm text-[#4A443D]">{p.text}</p>
+                          <p className={`text-xs font-bold mb-1 ${isDark ? 'text-amber-500/60' : 'text-[#8B7E66]'}`}>{p.date}</p>
+                          <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-[#4A443D]'}`}>{p.text}</p>
                         </div>
                         <button 
                           onClick={() => {
@@ -256,14 +283,14 @@ export const JourneyConsole: React.FC<JourneyConsoleProps> = ({
 
               <section className="pt-6 border-t border-[#EAE1D3] flex flex-col sm:flex-row justify-between gap-6">
                 <div className="space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-widest text-[#8B7E66]">About This App</h3>
-                  <p className="text-xs text-[#6B6158] max-w-xs leading-relaxed">
+                  <h3 className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-amber-500/60' : 'text-[#8B7E66]'}`}>About This App</h3>
+                  <p className={`text-xs max-w-xs leading-relaxed ${isDark ? 'text-gray-600' : 'text-[#6B6158]'}`}>
                     Built as a capstone project for the Google AI Professional Certificate, demonstrating the integration of generative AI with interactive educational experiences.
                   </p>
                 </div>
                 <div className="space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-widest text-[#8B7E66]">Contact</h3>
-                  <a href="mailto:itasofts@gmail.com" className="flex items-center gap-2 text-sm font-bold text-[#8B7E66] hover:underline">
+                  <h3 className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-amber-500/60' : 'text-[#8B7E66]'}`}>Contact</h3>
+                  <a href="mailto:itasofts@gmail.com" className={`flex items-center gap-2 text-sm font-bold hover:underline ${isDark ? 'text-amber-500/60' : 'text-[#8B7E66]'}`}>
                     <Mail className="w-4 h-4" /> itasofts@gmail.com
                   </a>
                 </div>
