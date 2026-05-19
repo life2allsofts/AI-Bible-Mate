@@ -1,8 +1,8 @@
 ---
 title: AI-Bible-Mate
 emoji: 📖
-colorFrom: "#8B7E66"
-colorTo: "#4A443D"
+colorFrom: "yellow"
+colorTo: "gray"
 sdk: docker
 app_port: 7860
 pinned: false
