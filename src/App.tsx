@@ -51,6 +51,7 @@ export default function App() {
   const [studyTopic, setStudyTopic] = useState('Wisdom');
   const [isScholarOpen, setIsScholarOpen] = useState(false);
   const [scholarMessages, setScholarMessages] = useState<ScholarMessage[]>([]);
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [scholarInput, setScholarInput] = useState('');
   const [isScholarLoading, setIsScholarLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -66,8 +67,8 @@ export default function App() {
   const { isMuted, setIsMuted, isMusicMuted, setIsMusicMuted, volume, setVolume, audioRef, playSound } = useAudio();
   const { 
     highScores, bookmarks, stats, achievements, theme, setTheme, 
-    isTimedMode, setIsTimedMode, prayers, setPrayers, saveStats, toggleBookmark, 
-    saveHighScore, updateDailyStreak, isLocalMode, setIsLocalMode
+    isTimedMode, setIsTimedMode, prayers, setPrayers, scholarHistory, setScholarHistory, 
+    saveStats, toggleBookmark, saveHighScore, updateDailyStreak, isLocalMode, setIsLocalMode
   } = useGameState();
 
   useEffect(() => {
@@ -265,9 +266,16 @@ export default function App() {
     setScholarMessages(newMsgs);
     setIsScholarLoading(true);
 
+    // Ensure we have an active chat ID
+    let chatId = activeChatId;
+    if (!chatId) {
+      chatId = Date.now().toString();
+      setActiveChatId(chatId);
+    }
+
     try {
-      const q = questions[currentIdx];
-      const context = `Question: ${q.question}. Correct Answer: ${q.options[q.answerIndex]}. Explanation: ${q.explanation}. Reference: ${q.reference}.`;
+      const q = questions[currentIdx] || { question: "General Theology", options: [], answerIndex: 0, explanation: "", reference: "" };
+      const context = q.question ? `Question: ${q.question}. Correct Answer: ${q.options?.[q.answerIndex]}. Explanation: ${q.explanation}. Reference: ${q.reference}.` : "General inquiry about the Bible.";
       
       const res = await fetch('/api/scholar/chat', {
         method: 'POST',
@@ -278,9 +286,25 @@ export default function App() {
         }),
       });
       const data = await res.json();
-      setScholarMessages([...newMsgs, { role: 'scholar', content: data.text }]);
+      const finalMsgs: ScholarMessage[] = [...newMsgs, { role: 'scholar', content: data.text || "I apologize, my library is being reorganized." }];
+      setScholarMessages(finalMsgs);
+
+      // Update history
+      const newHistory = [...scholarHistory];
+      const chatIdx = newHistory.findIndex(h => h.id === chatId);
+      if (chatIdx > -1) {
+        newHistory[chatIdx] = { ...newHistory[chatIdx], messages: finalMsgs, timestamp: new Date().toISOString() };
+      } else {
+        newHistory.unshift({
+          id: chatId,
+          title: userMsg.slice(0, 30) + (userMsg.length > 30 ? '...' : ''),
+          messages: finalMsgs,
+          timestamp: new Date().toISOString()
+        });
+      }
+      setScholarHistory(newHistory.slice(0, 20)); // Limit to 20 chats
     } catch (err) {
-      setScholarMessages([...newMsgs, { role: 'scholar', content: "I apologize, my library is being reorganized." }]);
+      setScholarMessages([...newMsgs, { role: 'scholar', content: "The Scholar is currently deep in study. Please try again soon." }]);
     } finally {
       setIsScholarLoading(false);
     }
@@ -436,6 +460,15 @@ export default function App() {
         scholarMessages={scholarMessages} scholarInput={scholarInput}
         setScholarInput={setScholarInput} isScholarLoading={isScholarLoading}
         handleScholarChat={handleScholarChat}
+        history={scholarHistory}
+        onSelectSession={(session) => {
+          setScholarMessages(session.messages);
+          setActiveChatId(session.id);
+        }}
+        onNewChat={() => {
+          setScholarMessages([]);
+          setActiveChatId(null);
+        }}
         theme={theme}
       />
 

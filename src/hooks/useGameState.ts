@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { HighScore, DailyState, UserStats, Bookmark, Achievement, Prayer } from '../types';
+import { HighScore, DailyState, UserStats, Bookmark, Achievement, Prayer, ChatConversation } from '../types';
 import { INITIAL_ACHIEVEMENTS } from '../constants';
 
 /**
@@ -15,6 +15,7 @@ export const useGameState = () => {
   const [isTimedMode, setIsTimedMode] = useState(false);
   const [isLocalMode, setIsLocalMode] = useState(false);
   const [prayers, setPrayers] = useState<Prayer[]>([]);
+  const [scholarHistory, setScholarHistory] = useState<ChatConversation[]>([]);
 
   useEffect(() => {
     const savedScores = localStorage.getItem('bible-quiz-high-scores');
@@ -40,6 +41,9 @@ export const useGameState = () => {
 
     const savedPrayers = localStorage.getItem('bible-quiz-prayers');
     if (savedPrayers) setPrayers(JSON.parse(savedPrayers));
+
+    const savedScholarHistory = localStorage.getItem('bible-quiz-scholar-history');
+    if (savedScholarHistory) setScholarHistory(JSON.parse(savedScholarHistory));
   }, []);
 
   const saveStats = (correct: boolean, category: string, isDailyChallenge: boolean, currentScore: number, difficulty: string) => {
@@ -114,6 +118,11 @@ export const useGameState = () => {
     localStorage.setItem('bible-quiz-prayers', JSON.stringify(newPrayers));
   };
 
+  const updateScholarHistory = (newHistory: ChatConversation[]) => {
+    setScholarHistory(newHistory);
+    localStorage.setItem('bible-quiz-scholar-history', JSON.stringify(newHistory));
+  };
+
   return {
     highScores,
     bookmarks,
@@ -126,6 +135,8 @@ export const useGameState = () => {
     setIsTimedMode,
     prayers,
     setPrayers: updatePrayers,
+    scholarHistory,
+    setScholarHistory: updateScholarHistory,
     saveStats,
     toggleBookmark,
     saveHighScore,

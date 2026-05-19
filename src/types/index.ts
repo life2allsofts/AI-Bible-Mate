@@ -56,6 +56,13 @@ export interface ScholarMessage {
   content: string;
 }
 
+export interface ChatConversation {
+  id: string;
+  title: string;
+  messages: ScholarMessage[];
+  timestamp: string;
+}
+
 export interface Verse {
   number: number;
   text: string;

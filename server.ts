@@ -15,8 +15,13 @@ const ai = new GoogleGenAI({
   }
 });
 
-// DeepSeek Client Helper
-const callDeepSeek = async (prompt: string, systemInstruction?: string, isChat: boolean = false, history: any[] = []) => {
+// DeepSeek Client Helper - Enhanced with options object
+const callDeepSeek = async (prompt: string, options: { 
+  systemInstruction?: string, 
+  isChat?: boolean, 
+  history?: any[],
+  expectJson?: boolean 
+} = {}) => {
   const apiKey = process.env.DEEPSEEK_API_KEY;
   const baseUrl = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1';
   const model = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
@@ -24,47 +29,33 @@ const callDeepSeek = async (prompt: string, systemInstruction?: string, isChat: 
   if (!apiKey) throw new Error("DeepSeek API Key is missing.");
 
   const messages: any[] = [];
-  if (systemInstruction) {
-    messages.push({ role: 'system', content: systemInstruction });
+  if (options.systemInstruction) {
+    messages.push({ role: 'system', content: options.systemInstruction });
   }
   
-  if (isChat) {
-    history.forEach(h => {
+  if (options.isChat && options.history) {
+    options.history.forEach(h => {
       messages.push({ role: h.role === 'user' ? 'user' : 'assistant', content: h.parts[0].text });
     });
   }
 
-  // DeepSeek requires the word "json" in the prompt
-const finalPrompt = `
-You are AI-Bible-Mate, a conversational Biblical Scholar AI assistant.
+  // Add JSON hint only when needed (don't force for chat)
+  let finalPrompt = prompt;
+  if (options.expectJson && !prompt.toLowerCase().includes("json")) {
+    finalPrompt += "\n\nPlease return the response in JSON format.";
+  }
 
-RESPONSE STYLE RULES:
-- Answer like a knowledgeable human teacher, not a preacher or essay writer.
-- Keep responses conversational, natural, and concise.
-- Start with a direct answer in 1-2 sentences.
-- Then briefly explain the reasoning.
-- Only use headings when truly necessary.
-- Avoid long introductions.
-- Avoid repeating the same idea in multiple ways.
-- Keep most responses under 300 words unless deeper explanation is requested.
-- Do not over-explain symbolic interpretations.
-- Clearly distinguish:
-  - biblical text
-  - historical context
-  - theological interpretation
-- Avoid sounding overly dramatic or overly poetic.
-- Do not end with follow-up questions unless the user asks for discussion.
-- Maintain a respectful and thoughtful tone.
+  messages.push({ role: 'user', content: finalPrompt });
 
-FORMAT RULES:
-- If JSON mode is requested, return ONLY valid JSON.
-- Otherwise return plain well-structured text.
+  const body: any = {
+    model,
+    messages,
+  };
 
-TASK:
-${prompt}
-`;
-
-messages.push({ role: 'user', content: finalPrompt });
+  // Only request JSON format when explicitly expected
+  if (options.expectJson) {
+    body.response_format = { type: 'json_object' };
+  }
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
@@ -72,11 +63,7 @@ messages.push({ role: 'user', content: finalPrompt });
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${apiKey}`
     },
-    body: JSON.stringify({
-      model,
-      messages,
-      response_format: { type: 'json_object' }
-    })
+    body: JSON.stringify(body)
   });
 
   if (!response.ok) {
@@ -87,46 +74,34 @@ messages.push({ role: 'user', content: finalPrompt });
   const data = await response.json();
   const content = data.choices[0].message.content;
 
-// Try to parse JSON responses from DeepSeek
-try {
-  const parsed = JSON.parse(content);
-
-  // If scholar chat response
-  if (parsed.theological_insights) {
-    return `
-${parsed.theological_insights}
-
-Historical Background:
-${parsed.historical_background}
-
-Scriptural Connections:
-${parsed.scriptural_connections?.join('\n')}
-
-${parsed.is_job_for_real || ""}
-
-References:
-${parsed.reference || ""}
-`;
+  // Parse JSON if expected
+  if (options.expectJson) {
+    try {
+      const cleaned = content.replace(/```json/g, '').replace(/```/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (e) {
+      console.warn("Failed to parse DeepSeek JSON, returning raw content");
+      return content;
+    }
   }
 
-  return JSON.stringify(parsed);
-} catch {
-  // If not JSON, return normal text
   return content;
-}
 };
 
 async function startServer() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 7860;
+  const PORT = Number(process.env.PORT) || 7860; // Keep HF Spaces port
 
   app.use(express.json());
 
   const handleAIError = (error: any, res: express.Response, fallbackMessage: string) => {
     console.error("AI Error:", error);
     
+    const status = error?.status || 500;
+    const message = error?.message || fallbackMessage;
+
     // Check for quota exceeded (Rate limit / 429)
-    if (error?.status === 429 || error?.message?.includes("429") || error?.message?.includes("quota")) {
+    if (status === 429 || message.includes("429") || message.includes("quota")) {
       return res.status(429).json({ 
         error: "Study room is currently full (API Quota Exceeded). Please wait a moment for the Scholar and try again. The daily free limit may have been reached.",
         isQuotaError: true
@@ -134,144 +109,104 @@ async function startServer() {
     }
 
     // Check for 503 (Service Unavailable / High Demand)
-    if (error?.status === 503 || error?.message?.includes("503") || error?.message?.includes("UNAVAILABLE")) {
+    if (status === 503 || message.includes("503") || message.includes("UNAVAILABLE")) {
       return res.status(503).json({
         error: "The Biblical Scholar is currently deep in study (Model under high demand). Please try your request again in a few seconds.",
         isRetryable: true
       });
     }
 
-    res.status(500).json({ error: fallbackMessage });
+    res.status(status).json({ error: message });
   };
 
- // Helper to get AI response with automatic DeepSeek fallback
-const getAIResponse = async (options: {
-  prompt: string,
-  schema?: any,
-  model?: string,
-  systemInstruction?: string,
-  isChat?: boolean,
-  history?: any[]
-}) => {
+  // Helper to get AI response with automatic DeepSeek fallback (improved)
+  const getAIResponse = async (options: {
+    prompt: string,
+    schema?: any,
+    model?: string,
+    systemInstruction?: string,
+    isChat?: boolean,
+    history?: any[]
+  }) => {
+    const modelName = options.model || "gemini-2.0-flash";
 
-  // Try Gemini first
-  try {
+    // Try Gemini first
+    try {
+      if (options.isChat) {
+        const chat = ai.chats.create({
+          model: modelName,
+          config: { systemInstruction: options.systemInstruction },
+          history: options.history || []
+        });
 
-    // Chat-based requests
-    if (options.isChat) {
-      const chat = ai.chats.create({
-        model: options.model || "gemini-2.0-flash",
-        config: { systemInstruction: options.systemInstruction },
-        history: options.history || []
-      });
+        const result = await chat.sendMessage({
+          message: options.prompt
+        });
 
-      const result = await chat.sendMessage({
-        message: options.prompt
-      });
-
-      return result.text;
-    }
-
-    // Structured JSON/content generation requests
-    const result = await withRetry(() =>
-      ai.models.generateContent({
-        model: options.model || "gemini-2.0-flash",
-        contents: options.prompt,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: options.schema
-        }
-      })
-    );
-
-    return result.text;
-
-  } catch (err: any) {
-
-    // Determine whether Gemini failed due to:
-    // - Quota exhaustion (429)
-    // - Temporary overload/high demand (503)
-    const shouldFallback =
-      err?.status === 429 ||
-      err?.status === 503 ||
-      err?.message?.includes("429") ||
-      err?.message?.includes("503") ||
-      err?.message?.includes("quota") ||
-      err?.message?.includes("UNAVAILABLE");
-
-    // If Gemini fails and DeepSeek is configured,
-    // automatically switch to DeepSeek
-    if (shouldFallback && process.env.DEEPSEEK_API_KEY) {
-
-      console.log("Gemini unavailable, falling back to DeepSeek...");
-
-      try {
-        return await callDeepSeek(
-          options.prompt,
-          options.systemInstruction,
-          options.isChat,
-          options.history
+        return result.text;
+      } else {
+        const result = await withRetry(() =>
+          ai.models.generateContent({
+            model: modelName,
+            contents: options.prompt,
+            config: {
+              responseMimeType: "application/json",
+              responseSchema: options.schema
+            }
+          })
         );
 
-      } catch (dsErr) {
+        return result.text;
+      }
+    } catch (err: any) {
+      // IMPROVED: Fall back to DeepSeek for ANY Gemini error if configured
+      if (process.env.DEEPSEEK_API_KEY) {
+        console.log(`Gemini failed (${err.message || err}), falling back to DeepSeek...`);
+        try {
+          const result = await callDeepSeek(options.prompt, {
+            systemInstruction: options.systemInstruction,
+            isChat: options.isChat,
+            history: options.history,
+            expectJson: !options.isChat // Non-chat expects JSON
+          });
+          
+          // Return as string (consistent with Gemini response)
+          return typeof result === 'string' ? result : JSON.stringify(result);
+        } catch (dsErr) {
+          console.error("DeepSeek fallback failed:", dsErr);
+          throw err; // Throw original Gemini error
+        }
+      }
+      throw err;
+    }
+  };
 
-        // If DeepSeek also fails,
-        // log the error and re-throw original Gemini error
-        console.error("DeepSeek fallback failed:", dsErr);
+  // Retry helper for temporary Gemini overloads
+  const withRetry = async <T>(
+    fn: () => Promise<T>,
+    maxRetries = 2
+  ): Promise<T> => {
+    let lastError;
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        return await fn();
+      } catch (err: any) {
+        lastError = err;
+        const is503 = 
+          err?.status === 503 || 
+          err?.message?.includes("503") || 
+          err?.message?.includes("UNAVAILABLE");
 
+        if (is503 && i < maxRetries - 1) {
+          console.log(`Gemini 503 detected, retrying (${i + 1}/${maxRetries})...`);
+          await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+          continue;
+        }
         throw err;
       }
     }
-
-    // If no fallback applies, throw original error
-    throw err;
-  }
-};
-
-// Retry helper for temporary Gemini overloads
-const withRetry = async <T>(
-  fn: () => Promise<T>,
-  maxRetries = 2
-): Promise<T> => {
-
-  let lastError;
-
-  for (let i = 0; i < maxRetries; i++) {
-
-    try {
-      return await fn();
-
-    } catch (err: any) {
-
-      lastError = err;
-
-      // Detect temporary service overload
-      const is503 =
-        err?.status === 503 ||
-        err?.message?.includes("503") ||
-        err?.message?.includes("UNAVAILABLE");
-
-      // Retry only for temporary overload errors
-      if (is503 && i < maxRetries - 1) {
-
-        console.log(
-          `Gemini 503 detected, retrying (${i + 1}/${maxRetries})...`
-        );
-
-        // Small backoff delay before retrying
-        await new Promise(resolve =>
-          setTimeout(resolve, 1000 * (i + 1))
-        );
-
-        continue;
-      }
-
-      throw err;
-    }
-  }
-
-  throw lastError;
-};
+    throw lastError;
+  };
 
   // API Route to generate Bible questions
   app.post("/api/quiz/questions", async (req, res) => {
@@ -527,7 +462,10 @@ const withRetry = async <T>(
             The user is currently discussing this context: "${context}". 
             Provide deep theological insights, historical background, and scriptural connections. 
             Always provide scripture references to support your points. 
-            If the user asks something unrelated to the Bible, gently guide them back to scriptural study.`
+            If the user asks something unrelated to the Bible, gently guide them back to scriptural study.
+            
+            Keep responses conversational and natural. Start with a direct answer, then explain briefly.
+            Avoid long introductions and dramatic language. Maintain respectful, thoughtful tone.`
       });
 
       res.json({ text: responseText });
@@ -536,9 +474,9 @@ const withRetry = async <T>(
     }
   });
 
-  //API Health Check Endpoint
+  // API Health Check Endpoint (from your local version)
   app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", provider: "gemini+deepseek", timestamp: new Date().toISOString() });
+    res.json({ status: "ok", provider: "gemini+deepseek", timestamp: new Date().toISOString() });
   });
 
   // Vite middleware for development
@@ -556,6 +494,7 @@ const withRetry = async <T>(
     });
   }
 
+  // Bind to 0.0.0.0 for HF Spaces compatibility, but show localhost in terminal
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
