@@ -67,3 +67,14 @@ export interface Verse {
   number: number;
   text: string;
 }
+
+export interface ReadingHistoryItem {
+  book: string;
+  chapter: number;
+  timestamp: string;
+}
+
+export interface SearchHistoryItem {
+  query: string;
+  timestamp: string;
+}
