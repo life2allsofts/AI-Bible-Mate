@@ -27,6 +27,7 @@ import { QuizGameOver } from './components/views/quiz/QuizGameOver';
 import { LevelUnlocked } from './components/views/quiz/LevelUnlocked';
 import { BibleSelectionModal } from './components/modals/BibleSelectionModal';
 import { SideBySideReader } from './components/reader/SideBySideReader';
+import { ALL_BOOKS } from './bibleData';
 
 // Icons for the main layout
 import { Mic, MicOff, Speaker } from 'lucide-react';
@@ -417,6 +418,65 @@ export default function App() {
     setRightChapter(tempChapter);
   };
 
+  // Helper function to get total chapters for a book
+const getTotalChapters = (bookName: string): number => {
+  const book = ALL_BOOKS.find(b => b.name === bookName);
+  return book?.chapters || 0;
+};
+
+// Handler for changing books in side-by-side view
+const handleBookChange = async (side: 'left' | 'right', book: string, chapter: number) => {
+  const translation = side === 'left' ? leftTranslation : rightTranslation;
+  await fetchChapter(book, chapter, translation as 'kjv' | 'web' | 'ewe');
+  
+  if (side === 'left') {
+    setLeftBook(book);
+    setLeftChapter(chapter);
+    setLeftChapterVerses([...readerVerses]);
+    // Sync right side to same book/chapter
+    const rightTrans = rightTranslation;
+    await fetchChapter(book, chapter, rightTrans as 'kjv' | 'web' | 'ewe');
+    setRightBook(book);
+    setRightChapter(chapter);
+    setRightChapterVerses([...readerVerses]);
+  } else {
+    setRightBook(book);
+    setRightChapter(chapter);
+    setRightChapterVerses([...readerVerses]);
+    // Sync left side to same book/chapter
+    const leftTrans = leftTranslation;
+    await fetchChapter(book, chapter, leftTrans as 'kjv' | 'web' | 'ewe');
+    setLeftBook(book);
+    setLeftChapter(chapter);
+    setLeftChapterVerses([...readerVerses]);
+  }
+};
+
+// Handler for changing chapters in side-by-side view
+const handleChapterChange = async (side: 'left' | 'right', chapter: number) => {
+  const book = side === 'left' ? leftBook : rightBook;
+  const translation = side === 'left' ? leftTranslation : rightTranslation;
+  await fetchChapter(book, chapter, translation as 'kjv' | 'web' | 'ewe');
+  
+  if (side === 'left') {
+    setLeftChapter(chapter);
+    setLeftChapterVerses([...readerVerses]);
+    // Sync right side to same chapter
+    const rightTrans = rightTranslation;
+    await fetchChapter(rightBook, chapter, rightTrans as 'kjv' | 'web' | 'ewe');
+    setRightChapter(chapter);
+    setRightChapterVerses([...readerVerses]);
+  } else {
+    setRightChapter(chapter);
+    setRightChapterVerses([...readerVerses]);
+    // Sync left side to same chapter
+    const leftTrans = leftTranslation;
+    await fetchChapter(leftBook, chapter, leftTrans as 'kjv' | 'web' | 'ewe');
+    setLeftChapter(chapter);
+    setLeftChapterVerses([...readerVerses]);
+  }
+};
+
   const handleTranslationChange = (side: 'left' | 'right', translation: string) => {
     if (side === 'left') {
       setLeftTranslation(translation);
@@ -550,25 +610,28 @@ export default function App() {
       </main>
 
       {/* Side by Side Reader Modal */}
-      <AnimatePresence>
-        {isSideBySideOpen && (
-          <SideBySideReader
-            leftVerses={leftChapterVerses}
-            rightVerses={rightChapterVerses}
-            leftTranslation={leftTranslation}
-            rightTranslation={rightTranslation}
-            leftBook={leftBook}
-            rightBook={rightBook}
-            leftChapter={leftChapter}
-            rightChapter={rightChapter}
-            onClose={handleCloseSideBySide}
-            onSwap={handleSwapTranslations}
-            onTranslationChange={handleTranslationChange}
-            theme={theme}
-            availableTranslations={availableTranslations}
-          />
-        )}
-      </AnimatePresence>
+<AnimatePresence>
+  {isSideBySideOpen && (
+    <SideBySideReader
+      leftVerses={leftChapterVerses}
+      rightVerses={rightChapterVerses}
+      leftTranslation={leftTranslation}
+      rightTranslation={rightTranslation}
+      leftBook={leftBook}
+      rightBook={rightBook}
+      leftChapter={leftChapter}
+      rightChapter={rightChapter}
+      onClose={handleCloseSideBySide}
+      onSwap={handleSwapTranslations}
+      onTranslationChange={handleTranslationChange}
+      onBookChange={handleBookChange}
+      onChapterChange={handleChapterChange}
+      theme={theme}
+      availableTranslations={availableTranslations}
+      totalChapters={getTotalChapters}
+    />
+  )}
+</AnimatePresence>
 
       {/* Persistence and accessibility UI */}
       <div className="fixed bottom-24 right-4 z-50 flex flex-col gap-2">
