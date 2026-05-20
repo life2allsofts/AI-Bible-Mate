@@ -1,0 +1,5 @@
+{
+  "version": "1.0",
+  "description": "Local Bible data for offline access and initial loading.",
+  "booksIncluded": ["genesis", "exodus", "john", "matthew", "proverbs", "psalms"]
+}

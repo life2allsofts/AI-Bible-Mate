@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 
 // Types
-import { ScholarMessage, Bookmark } from './types';
+import { ScholarMessage, Bookmark, ReadingHistoryItem, SearchHistoryItem } from './types/index';
 
 // Constants
 import { CORRECT_SOUND, WRONG_SOUND, LEVEL_COMPLETE_SOUND, BG_MUSIC } from './constants';
@@ -25,12 +25,14 @@ import { QuizStart } from './components/views/quiz/QuizStart';
 import { QuizPlaying } from './components/views/quiz/QuizPlaying';
 import { QuizGameOver } from './components/views/quiz/QuizGameOver';
 import { LevelUnlocked } from './components/views/quiz/LevelUnlocked';
+import { BibleSelectionModal } from './components/modals/BibleSelectionModal';
 
 // Icons for the main layout
 import { Mic, MicOff, Speaker } from 'lucide-react';
 
 export default function App() {
   const [view, setView] = useState<'hub' | 'quiz' | 'reader' | 'study'>('hub');
+  const [showBibleModal, setShowBibleModal] = useState(false);
   const [status, setStatus] = useState<'start' | 'loading' | 'playing' | 'level-complete' | 'game-over' | 'daily' | 'level-unlocked' | 'study'>('start');
   const [level, setLevel] = useState(1);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -69,7 +71,8 @@ export default function App() {
     highScores, bookmarks, stats, achievements, theme, setTheme, 
     isTimedMode, setIsTimedMode, prayers, setPrayers, scholarHistory, setScholarHistory, 
     searchHistory, addToSearchHistory, readingHistory, addToReadingHistory,
-    saveStats, toggleBookmark, saveHighScore, updateDailyStreak, isLocalMode, setIsLocalMode
+    saveStats, toggleBookmark, saveHighScore, updateDailyStreak, isLocalMode, setIsLocalMode,
+    selectedBible, setSelectedBible
   } = useGameState();
 
   useEffect(() => {
@@ -83,7 +86,7 @@ export default function App() {
     searchResults, setSearchResults, passageText, setPassageText, passageLoading, 
     error, setError, quotaExceeded, setQuotaExceeded, fetchPassage, fetchQuestions, 
     fetchChapter, fetchFlashcards, fetchDailyChallenge, fetchPopularQuestions, handleBibleSearch
-  } = useBibleData(isLocalMode);
+  } = useBibleData(isLocalMode, selectedBible);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -260,9 +263,9 @@ export default function App() {
     }
   };
 
-  const handleFetchChapter = async (book: string, chapter: number) => {
+  const handleFetchChapter = async (book: string, chapter: number, translationOverride?: 'kjv' | 'web' | 'ewe') => {
     addToReadingHistory(book, chapter);
-    await fetchChapter(book, chapter);
+    await fetchChapter(book, chapter, translationOverride);
   };
 
   const handleScholarChat = async (e?: React.FormEvent) => {
@@ -379,6 +382,8 @@ export default function App() {
                 quotaExceeded={quotaExceeded} setQuotaExceeded={setQuotaExceeded}
                 hasFlashcards={flashcards.length > 0} fetchFlashcards={handleStudyMode}
                 theme={theme}
+                setShowBibleModal={setShowBibleModal}
+                selectedBible={selectedBible}
              />
           )}
 
@@ -397,6 +402,8 @@ export default function App() {
                setSearchResults={setSearchResults}
                searchHistory={searchHistory} readingHistory={readingHistory}
                theme={theme}
+               selectedBible={selectedBible}
+               onBibleSelectionClick={() => setShowBibleModal(true)}
             />
           )}
 
@@ -499,6 +506,22 @@ export default function App() {
                 setHighlightedVerse(parseInt(v));
                 setIsMenuOpen(false);
             }
+        }}
+        theme={theme}
+      />
+
+      <BibleSelectionModal
+        isOpen={showBibleModal}
+        onClose={() => setShowBibleModal(false)}
+        onSelect={(version) => {
+          setSelectedBible(version);
+          setView('reader');
+          // Automatically trigger loading chapter if book/chapter is set (or first load)
+          if (readerBook && readerChapter) {
+            handleFetchChapter(readerBook, readerChapter, version);
+          } else {
+            handleFetchChapter('John', 3, version);
+          }
         }}
         theme={theme}
       />

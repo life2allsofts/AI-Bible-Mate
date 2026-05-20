@@ -17,6 +17,8 @@ interface HubViewProps {
   hasFlashcards: boolean;
   fetchFlashcards: (topic: string) => void;
   theme: 'light' | 'silver' | 'dark';
+  setShowBibleModal: (show: boolean) => void;
+  selectedBible: 'kjv' | 'web' | 'ewe';
 }
 
 /**
@@ -37,6 +39,8 @@ export const HubView: React.FC<HubViewProps> = ({
   hasFlashcards,
   fetchFlashcards,
   theme,
+  setShowBibleModal,
+  selectedBible,
 }) => {
   const isDark = theme === 'dark';
   const isSilver = theme === 'silver';
@@ -126,8 +130,8 @@ export const HubView: React.FC<HubViewProps> = ({
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
-        <button 
-          onClick={() => setView('reader')}
+         <button 
+          onClick={() => setShowBibleModal(true)}
           className={`group p-8 border rounded-[2.5rem] text-left transition-all hover:shadow-xl hover:-translate-y-1 ${
             isDark ? 'bg-gray-900 border-gray-800 hover:border-gray-600' : 
             isSilver ? 'bg-slate-100 border-slate-300 hover:border-slate-500' :
@@ -146,7 +150,9 @@ export const HubView: React.FC<HubViewProps> = ({
             }`} />
           </div>
           <h3 className={`text-2xl font-serif mb-2 ${isSilver ? 'text-slate-800' : ''}`}>Read Bible</h3>
-          <p className={`text-sm leading-relaxed ${isDark ? 'text-gray-500' : isSilver ? 'text-slate-600' : 'text-gray-500'}`}>Explore the World English Bible chapter by chapter.</p>
+          <p className={`text-sm leading-relaxed ${isDark ? 'text-gray-500' : isSilver ? 'text-slate-600' : 'text-gray-500'}`}>
+            Explore standard scriptures chapter by chapter. Active: <span className="font-bold">{selectedBible === 'ewe' ? 'Ewe' : selectedBible.toUpperCase()}</span>
+          </p>
         </button>
 
         <button 

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { X, Search, ChevronRight, Loader2, Trophy, Speaker, BookOpen, History, Clock } from 'lucide-react';
+import { X, Search, ChevronRight, Loader2, Trophy, Speaker, BookOpen, History, Clock, Type, Minus, Plus } from 'lucide-react';
 import { ALL_BOOKS } from '../../bibleData';
 import { Verse, Bookmark, SearchHistoryItem, ReadingHistoryItem } from '../../types/index';
 
@@ -33,6 +33,8 @@ interface ReaderViewProps {
   searchHistory: SearchHistoryItem[];
   readingHistory: ReadingHistoryItem[];
   theme: 'light' | 'silver' | 'dark';
+  selectedBible: 'kjv' | 'web' | 'ewe';
+  onBibleSelectionClick?: () => void;
 }
 
 export const ReaderView: React.FC<ReaderViewProps> = ({
@@ -42,11 +44,15 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   fetchChapterQuestions, toggleBookmark, bookmarks, setHighlightedVerse,
   setView, setReaderBook, setReaderChapter, setSearchResults,
   searchHistory, readingHistory,
-  theme
+  theme,
+  selectedBible,
+  onBibleSelectionClick
 }) => {
   const isDark = theme === 'dark';
   const isSilver = theme === 'silver';
   
+  const [fontSize, setFontSize] = useState(18); // Default 18px
+
   const speak = (text: string) => {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
@@ -61,28 +67,48 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         isSilver ? 'bg-slate-50/95 border-slate-200' : 
         'bg-[#FAF8F4]/95 border-[#EAE1D3]'
       }`}>
-        <div className="max-w-2xl mx-auto px-6">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6">
           {/* Row 1: Primary Navigation */}
-          <div className="flex justify-between items-center py-4">
-            <button onClick={() => setView('hub')} className={`flex items-center gap-2 text-xs font-bold uppercase tracking-widest hover:underline ${
+          <div className="flex justify-between items-center py-3 sm:py-4">
+            <button onClick={() => setView('hub')} className={`flex items-center gap-2 text-[10px] sm:text-xs font-bold uppercase tracking-widest hover:underline ${
               isDark ? 'text-gray-400' : 'text-[#8B7E66]'
             }`}>
-              <X className="w-4 h-4" /> Exit Reader
+              <X className="w-4 h-4" /> <span className="hidden xs:inline">Exit Reader</span>
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 sm:gap-4">
+              {/* Zoom Controls */}
+              <div className={`flex items-center border rounded-full px-2 py-1 ${isDark ? 'border-gray-800 bg-gray-900' : 'border-[#EAE1D3] bg-white'}`}>
+                <button 
+                  onClick={() => setFontSize(f => Math.max(12, f - 2))}
+                  className={`p-1 hover:bg-gray-200/20 rounded-full ${isDark ? 'text-gray-400' : 'text-[#8B7E66]'}`}
+                >
+                  <Minus className="w-3 h-3" />
+                </button>
+                <div className={`px-2 flex items-center gap-1 ${isDark ? 'text-gray-400' : 'text-[#8B7E66]'}`}>
+                  <Type className="w-3 h-3" />
+                  <span className="text-[10px] font-bold">{fontSize}</span>
+                </div>
+                <button 
+                  onClick={() => setFontSize(f => Math.min(36, f + 2))}
+                  className={`p-1 hover:bg-gray-200/20 rounded-full ${isDark ? 'text-gray-400' : 'text-[#8B7E66]'}`}
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
+              </div>
+
               <form onSubmit={handleBibleSearch} className="relative">
                 <input 
                   type="text" 
-                  placeholder="Search Bible..." 
+                  placeholder="Search..." 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className={`pl-8 pr-4 py-2 border rounded-full text-xs focus:outline-none focus:ring-1 transition-all w-32 sm:w-48 sm:focus:w-64 ${
+                  className={`pl-8 pr-4 py-1.5 border rounded-full text-xs focus:outline-none focus:ring-1 transition-all w-24 sm:w-48 sm:focus:w-64 ${
                     isDark ? 'bg-gray-900 border-gray-800 text-white focus:ring-gray-700' : 
                     isSilver ? 'bg-slate-100 border-slate-300 focus:ring-slate-500' :
                     'bg-white border-[#EAE1D3] focus:ring-[#8B7E66]'
                   }`}
                 />
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search className="w-3 h-3 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               </form>
             </div>
           </div>
@@ -94,15 +120,26 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 <button onClick={() => { setReaderChapter(null); setIsSelectingVerse(false); }} className={`p-1 rounded-full ${isDark ? 'hover:bg-gray-800' : 'hover:bg-[#F5F1E6]'}`}>
                   <ChevronRight className={`w-4 h-4 rotate-180 ${isDark ? 'text-white' : ''}`} />
                 </button>
-                <div className="flex items-center">
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center">
+                    <button 
+                      onClick={() => setIsSelectingBook(true)}
+                      className={`font-serif text-lg transition-colors flex items-center gap-1 ${isDark ? 'text-white hover:text-amber-400' : 'hover:text-amber-600'}`}
+                      title="Change Book"
+                    >
+                      {readerBook}
+                    </button>
+                    <span className={`font-serif text-lg ml-1 ${isDark ? 'text-white' : ''}`}>{readerChapter}</span>
+                  </div>
                   <button 
-                    onClick={() => setIsSelectingBook(true)}
-                    className={`font-serif text-lg transition-colors flex items-center gap-1 ${isDark ? 'text-white hover:text-amber-400' : 'hover:text-amber-600'}`}
-                    title="Change Book"
+                    onClick={onBibleSelectionClick}
+                    className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md hover:scale-105 active:scale-95 transition-all flex items-center gap-1 ${
+                      isDark ? 'bg-amber-950/40 text-amber-400 border border-amber-900/30' : 'bg-[#FAF8F4] text-[#8B7E66] border border-[#EAE1D3]'
+                    }`}
+                    title="Change Bible Translation"
                   >
-                    {readerBook}
+                    {selectedBible === 'ewe' ? 'Ewe' : selectedBible.toUpperCase()}
                   </button>
-                  <span className={`font-serif text-lg ml-1 ${isDark ? 'text-white' : ''}`}>{readerChapter}</span>
                 </div>
               </div>
               
@@ -332,9 +369,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           </div>
           <p className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-gray-500' : 'text-[#8B7E66]'}`}>Select a Verse</p>
           <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
-            {readerVerses.map((v) => (
+            {readerVerses.map((v, i) => (
               <button 
-                key={v.number}
+                key={`verse-select-${v.number}-${i}`}
                 onClick={() => {
                   setIsSelectingVerse(false);
                   setHighlightedVerse(v.number);
@@ -388,9 +425,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       {readerBook && readerChapter && !isSelectingVerse && !isSelectingBook && (
         <div className="space-y-8 pb-20">
           <div className="space-y-1 max-w-xl mx-auto">
-            {readerVerses.map((v) => (
+            {readerVerses.map((v, i) => (
               <motion.div 
-                key={v.number}
+                key={`verse-content-${v.number}-${i}`}
                 id={`v-${v.number}`}
                 initial={{ opacity: 0, backgroundColor: 'rgba(251, 191, 36, 0)' }}
                 animate={{ 
@@ -407,7 +444,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 }`}>
                   {v.number}
                 </span>
-                <p className={`text-lg font-serif leading-relaxed ${isDark ? 'text-gray-300' : 'text-[#4A443D]'}`}>
+                <p 
+                  className={`font-serif leading-relaxed ${isDark ? 'text-gray-300' : 'text-[#4A443D]'}`}
+                  style={{ fontSize: `${fontSize}px` }}
+                >
                   {v.text}
                 </p>
                 <div className="flex gap-4 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">

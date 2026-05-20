@@ -3,9 +3,8 @@ import { Question, Flashcard, Verse } from '../types';
 import localQuestions from '../data/local_questions.json';
 import localFlashcards from '../data/local_flashcards.json';
 import localScriptures from '../data/local_scriptures.json';
-import { ALL_BOOKS } from '../bibleData';
 
-export const useBibleData = (isLocalMode: boolean) => {
+export const useBibleData = (isLocalMode: boolean, selectedBible: 'kjv' | 'web' | 'ewe' = 'web') => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [readerVerses, setReaderVerses] = useState<Verse[]>([]);
@@ -27,29 +26,53 @@ export const useBibleData = (isLocalMode: boolean) => {
     if (match) {
       const [_, book, ch, vStart] = match;
       const fileName = book.toLowerCase().replace(/\s+/g, '');
-      try {
-        const localRes = await fetch(`/bible-json/${fileName}.json`);
-        if (localRes.ok && localRes.headers.get('content-type')?.includes('application/json')) {
-          try {
+      const pathsToTry = [
+        `/bibles/${selectedBible}/${fileName}.json`,
+        `/bible-json/${selectedBible}/${fileName}.json`,
+        `/bible-json/${fileName}.json`
+      ];
+
+      for (const url of pathsToTry) {
+        try {
+          const localRes = await fetch(url);
+          if (localRes.ok) {
             const data = await localRes.json();
             const targetCh = parseInt(ch);
             const targetV = parseInt(vStart);
-            const verseItems = data.filter((item: any) => 
-              (item.type === 'paragraph text' || item.type === 'line text') && 
-              item.chapterNumber === targetCh && 
-              item.verseNumber === targetV
-            );
-            if (verseItems.length > 0) {
-              setPassageText(verseItems.map((v: any) => v.value).join(' '));
+            
+            let verseText = null;
+            
+            // Handle KJV format: { book, chapters: [{ chapter, verses: [{ verse, text }] }] }
+            if (data.chapters && Array.isArray(data.chapters)) {
+              const chapter = data.chapters.find((ch: any) => Number(ch.chapter) === targetCh);
+              if (chapter && chapter.verses) {
+                const verse = chapter.verses.find((v: any) => Number(v.verse) === targetV);
+                if (verse) {
+                  verseText = verse.text;
+                }
+              }
+            }
+            // Handle WEB format: array of verse objects
+            else if (Array.isArray(data)) {
+              const verseItem = data.find((item: any) => {
+                const itemCh = item.chapterNumber ?? item.chapter ?? item.c;
+                const itemV = item.verseNumber ?? item.verse ?? item.v;
+                return Number(itemCh) === targetCh && Number(itemV) === targetV;
+              });
+              if (verseItem) {
+                verseText = verseItem.value ?? verseItem.text;
+              }
+            }
+            
+            if (verseText) {
+              setPassageText(String(verseText));
               setPassageLoading(false);
               return;
             }
-          } catch (jsonErr) {
-            console.warn("Local JSON parse failed in fetchPassage", jsonErr);
           }
+        } catch (err) {
+          // Continue to next path
         }
-      } catch (err) {
-        console.warn("Local passage fetch failed", err);
       }
     }
 
@@ -59,8 +82,8 @@ export const useBibleData = (isLocalMode: boolean) => {
       return;
     }
 
-    if (isLocalMode) {
-      setPassageText("Complete passage not pre-recorded for this verse in Local Mode.");
+    if (isLocalMode || !navigator.onLine) {
+      setPassageText("Complete passage not available offline.");
       setPassageLoading(false);
       return;
     }
@@ -68,7 +91,7 @@ export const useBibleData = (isLocalMode: boolean) => {
     try {
       const res = await fetch(`https://bible-api.com/${encodeURIComponent(ref)}`);
       const data = await res.json();
-      setPassageText(data.text);
+      setPassageText(data.text || "Could not fetch passage text.");
     } catch (e) {
       setPassageText("Could not fetch passage text.");
     } finally {
@@ -80,7 +103,7 @@ export const useBibleData = (isLocalMode: boolean) => {
     if (isLocalMode) {
       const filtered = (localQuestions as any[]).filter(q => q.level === level);
       const shuffled = [...(filtered.length > 0 ? filtered : localQuestions)].sort(() => 0.5 - Math.random());
-      setQuestions(shuffled.slice(0, 10)); // Changed to 10 to match working version
+      setQuestions(shuffled.slice(0, 10));
       return;
     }
 
@@ -165,8 +188,8 @@ export const useBibleData = (isLocalMode: boolean) => {
     setError(null);
     setSearchResults([]);
 
-    if (isLocalMode) {
-      setError("Search is only available with an active AI connection.");
+    if (isLocalMode || !navigator.onLine) {
+      setError("Search requires an internet connection.");
       return;
     }
 
@@ -183,58 +206,124 @@ export const useBibleData = (isLocalMode: boolean) => {
         return;
       }
       setSearchResults(data.results || []);
-      if (!data.results || data.results.length === 0) setError("No scriptures found matching your search.");
+      if (!data.results || data.results.length === 0) setError("No scriptures found.");
     } catch (err) {
       setError("The scrolls were difficult to read.");
     }
   };
 
-  const fetchChapter = async (targetBook: string, targetChapter: number) => {
+  const fetchChapter = async (targetBook: string, targetChapter: number, translationOverride?: 'kjv' | 'web' | 'ewe') => {
     setPassageLoading(true);
     setReaderVerses([]);
     setError(null);
+    
     try {
+      const activeTranslation = translationOverride || selectedBible;
       const fileName = targetBook.toLowerCase().replace(/\s+/g, '');
-      const localRes = await fetch(`/bible-json/${fileName}.json`);
-      if (localRes.ok && localRes.headers.get('content-type')?.includes('application/json')) {
+      
+      const pathsToTry = [
+        `/bibles/${activeTranslation}/${fileName}.json`,
+        `/bible-json/${activeTranslation}/${fileName}.json`,
+        `/bible-json/${fileName}.json`
+      ];
+      
+      let localData = null;
+      let foundPath = null;
+      
+      for (const path of pathsToTry) {
         try {
-          const localData = await localRes.json();
-          const chapterVerses = localData
-            .filter((item: any) => 
-              (item.type === 'paragraph text' || item.type === 'line text') && 
-              item.chapterNumber === targetChapter
-            )
-            .reduce((acc: any[], item: any) => {
-              const existing = acc.find(v => v.number === item.verseNumber);
-              if (existing) existing.text += ' ' + item.value;
-              else acc.push({ number: item.verseNumber, text: item.value });
-              return acc;
-            }, []);
-
-          if (chapterVerses.length > 0) {
-            setReaderVerses(chapterVerses);
-            setReaderBook(targetBook);
-            setReaderChapter(targetChapter);
-            setPassageLoading(false);
-            return;
+          const res = await fetch(path);
+          if (res.ok) {
+            localData = await res.json();
+            foundPath = path;
+            console.log(`📖 Found Bible file: ${foundPath}`);
+            break;
           }
-        } catch (jsonErr) {
-          console.warn("Local JSON parse failed, falling back to API:", jsonErr);
+        } catch (err) {
+          // Continue
         }
       }
-
-      if (isLocalMode) throw new Error("This scroll is not available in local mode.");
-
-      const res = await fetch(`https://bible-api.com/${encodeURIComponent(`${targetBook} ${targetChapter}`)}`);
-      const data = await res.json();
-      const mapped = (data.verses || []).map((v: any) => ({
-        number: v.verse,
-        text: v.text.trim()
-      }));
-      setReaderVerses(mapped);
-      setReaderBook(targetBook);
-      setReaderChapter(targetChapter);
+      
+      if (localData && foundPath) {
+        let chapterVerses: Verse[] = [];
+        
+        // Handle KJV format: { book, chapters: [{ chapter, verses: [{ verse, text }] }] }
+        if (localData.chapters && Array.isArray(localData.chapters)) {
+          const chapter = localData.chapters.find((ch: any) => Number(ch.chapter) === targetChapter);
+          if (chapter && chapter.verses && Array.isArray(chapter.verses)) {
+            chapterVerses = chapter.verses.map((v: any) => ({
+              number: Number(v.verse),
+              text: String(v.text || '')
+            }));
+            console.log(`✅ Loaded ${chapterVerses.length} verses from KJV format`);
+          }
+        }
+        // Handle WEB format: array of verse objects
+        else if (Array.isArray(localData)) {
+          chapterVerses = localData
+            .filter((item: any) => {
+              const itemCh = item.chapterNumber ?? item.chapter ?? item.c;
+              return Number(itemCh) === targetChapter;
+            })
+            .map((item: any) => ({
+              number: Number(item.verseNumber ?? item.verse ?? item.v),
+              text: String(item.value ?? item.text ?? '')
+            }))
+            .filter(v => v.number && v.text)
+            .sort((a, b) => a.number - b.number);
+          console.log(`✅ Loaded ${chapterVerses.length} verses from WEB format`);
+        }
+        // Handle object format with chapters as keys
+        else if (typeof localData === 'object') {
+          const chapterData = localData[targetChapter] || localData.chapters?.[targetChapter];
+          if (chapterData) {
+            if (Array.isArray(chapterData)) {
+              chapterVerses = chapterData.map((text: any, idx: number) => ({
+                number: idx + 1,
+                text: String(typeof text === 'object' ? (text.text || text.value || '') : text)
+              }));
+            } else if (typeof chapterData === 'object') {
+              chapterVerses = Object.keys(chapterData).map(key => ({
+                number: Number(key),
+                text: String(chapterData[key])
+              })).sort((a, b) => a.number - b.number);
+            }
+          }
+        }
+        
+        if (chapterVerses.length > 0) {
+          setReaderVerses(chapterVerses);
+          setReaderBook(targetBook);
+          setReaderChapter(targetChapter);
+          setPassageLoading(false);
+          return;
+        }
+      }
+      
+      // Fallback to external API if online
+      if (!isLocalMode && navigator.onLine) {
+        console.log(`🌐 Fetching from Bible API: ${targetBook} ${targetChapter}`);
+        const apiTranslation = activeTranslation === 'web' ? 'web' : 'kjv';
+        const res = await fetch(`https://bible-api.com/${encodeURIComponent(`${targetBook} ${targetChapter}`)}?translation=${apiTranslation}`);
+        
+        if (res.ok) {
+          const data = await res.json();
+          const mapped = (data.verses || []).map((v: any) => ({
+            number: Number(v.verse),
+            text: v.text.trim()
+          }));
+          setReaderVerses(mapped);
+          setReaderBook(targetBook);
+          setReaderChapter(targetChapter);
+          setPassageLoading(false);
+          return;
+        }
+      }
+      
+      throw new Error(`Could not find ${activeTranslation} Bible chapter ${targetBook} ${targetChapter}`);
+      
     } catch (e: any) {
+      console.error('Fetch chapter error:', e);
       setError(e.message || "Could not retrieve the scriptures.");
     } finally {
       setPassageLoading(false);

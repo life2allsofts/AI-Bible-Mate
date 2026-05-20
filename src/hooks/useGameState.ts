@@ -21,6 +21,7 @@ export const useGameState = () => {
   const [scholarHistory, setScholarHistory] = useState<ChatConversation[]>([]);
   const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
   const [readingHistory, setReadingHistory] = useState<ReadingHistoryItem[]>([]);
+  const [selectedBible, setSelectedBible] = useState<'kjv' | 'web' | 'ewe'>('web');
 
   useEffect(() => {
     const savedScores = localStorage.getItem('bible-quiz-high-scores');
@@ -55,7 +56,15 @@ export const useGameState = () => {
 
     const savedReadingHistory = localStorage.getItem('bible-quiz-reading-history');
     if (savedReadingHistory) setReadingHistory(JSON.parse(savedReadingHistory));
+
+    const savedBible = localStorage.getItem('bible-quiz-selected-bible');
+    if (savedBible) setSelectedBible(savedBible as any);
   }, []);
+
+  const updateSelectedBible = (version: 'kjv' | 'web' | 'ewe') => {
+    setSelectedBible(version);
+    localStorage.setItem('bible-quiz-selected-bible', version);
+  };
 
   const saveStats = (correct: boolean, category: string, isDailyChallenge: boolean, currentScore: number, difficulty: string) => {
     const newStats = { ...stats };
@@ -178,6 +187,8 @@ export const useGameState = () => {
     saveHighScore,
     updateDailyStreak,
     isLocalMode,
-    setIsLocalMode
+    setIsLocalMode,
+    selectedBible,
+    setSelectedBible: updateSelectedBible
   };
 };

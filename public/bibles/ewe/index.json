@@ -1,0 +1,467 @@
+{
+  "total_books": 66,
+  "books": [
+    {
+      "name": "genesis",
+      "name_ewe": "1 Mose",
+      "filename": "genesis.json",
+      "chapters": 50,
+      "verses": 1533
+    },
+    {
+      "name": "exodus",
+      "name_ewe": "2 Mose",
+      "filename": "exodus.json",
+      "chapters": 40,
+      "verses": 1213
+    },
+    {
+      "name": "leviticus",
+      "name_ewe": "3 Mose",
+      "filename": "leviticus.json",
+      "chapters": 27,
+      "verses": 859
+    },
+    {
+      "name": "numbers",
+      "name_ewe": "4 Mose",
+      "filename": "numbers.json",
+      "chapters": 36,
+      "verses": 1288
+    },
+    {
+      "name": "deuteronomy",
+      "name_ewe": "5 Mose",
+      "filename": "deuteronomy.json",
+      "chapters": 34,
+      "verses": 959
+    },
+    {
+      "name": "joshua",
+      "name_ewe": "Yosua",
+      "filename": "joshua.json",
+      "chapters": 24,
+      "verses": 658
+    },
+    {
+      "name": "judges",
+      "name_ewe": "Ʋɔnudrɔ̃lawo",
+      "filename": "judges.json",
+      "chapters": 21,
+      "verses": 618
+    },
+    {
+      "name": "ruth",
+      "name_ewe": "Rut",
+      "filename": "ruth.json",
+      "chapters": 4,
+      "verses": 85
+    },
+    {
+      "name": "1 samuel",
+      "name_ewe": "Samuel 1",
+      "filename": "1 samuel.json",
+      "chapters": 31,
+      "verses": 810
+    },
+    {
+      "name": "2 samuel",
+      "name_ewe": "Samuel 2",
+      "filename": "2 samuel.json",
+      "chapters": 24,
+      "verses": 695
+    },
+    {
+      "name": "1 kings",
+      "name_ewe": "Fiawo 1",
+      "filename": "1 kings.json",
+      "chapters": 22,
+      "verses": 816
+    },
+    {
+      "name": "2 kings",
+      "name_ewe": "Fiawo 2",
+      "filename": "2 kings.json",
+      "chapters": 25,
+      "verses": 719
+    },
+    {
+      "name": "1 chronicles",
+      "name_ewe": "Nyalɔ̃lawo 1",
+      "filename": "1 chronicles.json",
+      "chapters": 29,
+      "verses": 942
+    },
+    {
+      "name": "2 chronicles",
+      "name_ewe": "Nyalɔ̃lawo 2",
+      "filename": "2 chronicles.json",
+      "chapters": 36,
+      "verses": 822
+    },
+    {
+      "name": "ezra",
+      "name_ewe": "Ezra",
+      "filename": "ezra.json",
+      "chapters": 10,
+      "verses": 280
+    },
+    {
+      "name": "nehemiah",
+      "name_ewe": "Nehemya",
+      "filename": "nehemiah.json",
+      "chapters": 13,
+      "verses": 406
+    },
+    {
+      "name": "esther",
+      "name_ewe": "Ester",
+      "filename": "esther.json",
+      "chapters": 10,
+      "verses": 167
+    },
+    {
+      "name": "job",
+      "name_ewe": "Yob",
+      "filename": "job.json",
+      "chapters": 42,
+      "verses": 1070
+    },
+    {
+      "name": "psalms",
+      "name_ewe": "Psalmo",
+      "filename": "psalms.json",
+      "chapters": 150,
+      "verses": 2461
+    },
+    {
+      "name": "proverbs",
+      "name_ewe": "Lododowo",
+      "filename": "proverbs.json",
+      "chapters": 31,
+      "verses": 915
+    },
+    {
+      "name": "ecclesiastes",
+      "name_ewe": "Nufiala",
+      "filename": "ecclesiastes.json",
+      "chapters": 12,
+      "verses": 222
+    },
+    {
+      "name": "song of solomon",
+      "name_ewe": "Salomo ƒe Ha",
+      "filename": "song of solomon.json",
+      "chapters": 8,
+      "verses": 117
+    },
+    {
+      "name": "isaiah",
+      "name_ewe": "Yesaya",
+      "filename": "isaiah.json",
+      "chapters": 66,
+      "verses": 1292
+    },
+    {
+      "name": "jeremiah",
+      "name_ewe": "Yeremia",
+      "filename": "jeremiah.json",
+      "chapters": 52,
+      "verses": 1364
+    },
+    {
+      "name": "lamentations",
+      "name_ewe": "Konyifahawo",
+      "filename": "lamentations.json",
+      "chapters": 5,
+      "verses": 154
+    },
+    {
+      "name": "ezekiel",
+      "name_ewe": "Ezekiel",
+      "filename": "ezekiel.json",
+      "chapters": 48,
+      "verses": 1273
+    },
+    {
+      "name": "daniel",
+      "name_ewe": "Daniel",
+      "filename": "daniel.json",
+      "chapters": 12,
+      "verses": 357
+    },
+    {
+      "name": "hosea",
+      "name_ewe": "Hosea",
+      "filename": "hosea.json",
+      "chapters": 14,
+      "verses": 197
+    },
+    {
+      "name": "joel",
+      "name_ewe": "Yoel",
+      "filename": "joel.json",
+      "chapters": 3,
+      "verses": 73
+    },
+    {
+      "name": "amos",
+      "name_ewe": "Amos",
+      "filename": "amos.json",
+      "chapters": 9,
+      "verses": 146
+    },
+    {
+      "name": "obadiah",
+      "name_ewe": "Obadya",
+      "filename": "obadiah.json",
+      "chapters": 1,
+      "verses": 21
+    },
+    {
+      "name": "jonah",
+      "name_ewe": "Yona",
+      "filename": "jonah.json",
+      "chapters": 4,
+      "verses": 48
+    },
+    {
+      "name": "micah",
+      "name_ewe": "Mika",
+      "filename": "micah.json",
+      "chapters": 7,
+      "verses": 105
+    },
+    {
+      "name": "nahum",
+      "name_ewe": "Naxum",
+      "filename": "nahum.json",
+      "chapters": 3,
+      "verses": 47
+    },
+    {
+      "name": "habakkuk",
+      "name_ewe": "Xabakuk",
+      "filename": "habakkuk.json",
+      "chapters": 3,
+      "verses": 56
+    },
+    {
+      "name": "zephaniah",
+      "name_ewe": "Zefanya",
+      "filename": "zephaniah.json",
+      "chapters": 3,
+      "verses": 53
+    },
+    {
+      "name": "haggai",
+      "name_ewe": "Xagai",
+      "filename": "haggai.json",
+      "chapters": 2,
+      "verses": 38
+    },
+    {
+      "name": "zechariah",
+      "name_ewe": "Zaxarya",
+      "filename": "zechariah.json",
+      "chapters": 14,
+      "verses": 211
+    },
+    {
+      "name": "malachi",
+      "name_ewe": "Malaki",
+      "filename": "malachi.json",
+      "chapters": 4,
+      "verses": 55
+    },
+    {
+      "name": "matthew",
+      "name_ewe": "Mateo",
+      "filename": "matthew.json",
+      "chapters": 28,
+      "verses": 1071
+    },
+    {
+      "name": "mark",
+      "name_ewe": "Marko",
+      "filename": "mark.json",
+      "chapters": 16,
+      "verses": 678
+    },
+    {
+      "name": "luke",
+      "name_ewe": "Luka",
+      "filename": "luke.json",
+      "chapters": 24,
+      "verses": 1151
+    },
+    {
+      "name": "john",
+      "name_ewe": "Yohanes",
+      "filename": "john.json",
+      "chapters": 21,
+      "verses": 879
+    },
+    {
+      "name": "acts",
+      "name_ewe": "Dɔwɔwɔwo",
+      "filename": "acts.json",
+      "chapters": 28,
+      "verses": 1007
+    },
+    {
+      "name": "romans",
+      "name_ewe": "Romabiiwo",
+      "filename": "romans.json",
+      "chapters": 16,
+      "verses": 433
+    },
+    {
+      "name": "1 corinthians",
+      "name_ewe": "Korintotɔwo 1",
+      "filename": "1 corinthians.json",
+      "chapters": 16,
+      "verses": 437
+    },
+    {
+      "name": "2 corinthians",
+      "name_ewe": "Korintotɔwo 2",
+      "filename": "2 corinthians.json",
+      "chapters": 13,
+      "verses": 257
+    },
+    {
+      "name": "galatians",
+      "name_ewe": "Galatiatɔwo",
+      "filename": "galatians.json",
+      "chapters": 6,
+      "verses": 149
+    },
+    {
+      "name": "ephesians",
+      "name_ewe": "Efesetɔwo",
+      "filename": "ephesians.json",
+      "chapters": 6,
+      "verses": 155
+    },
+    {
+      "name": "philippians",
+      "name_ewe": "Filipitɔwo",
+      "filename": "philippians.json",
+      "chapters": 4,
+      "verses": 104
+    },
+    {
+      "name": "colossians",
+      "name_ewe": "Kolosetɔwo",
+      "filename": "colossians.json",
+      "chapters": 4,
+      "verses": 95
+    },
+    {
+      "name": "1 thessalonians",
+      "name_ewe": "Tesalonikatɔwo 1",
+      "filename": "1 thessalonians.json",
+      "chapters": 5,
+      "verses": 89
+    },
+    {
+      "name": "2 thessalonians",
+      "name_ewe": "Tesalonikatɔwo 2",
+      "filename": "2 thessalonians.json",
+      "chapters": 3,
+      "verses": 47
+    },
+    {
+      "name": "1 timothy",
+      "name_ewe": "Timoteo 1",
+      "filename": "1 timothy.json",
+      "chapters": 6,
+      "verses": 113
+    },
+    {
+      "name": "2 timothy",
+      "name_ewe": "Timoteo 2",
+      "filename": "2 timothy.json",
+      "chapters": 4,
+      "verses": 83
+    },
+    {
+      "name": "titus",
+      "name_ewe": "Tito",
+      "filename": "titus.json",
+      "chapters": 3,
+      "verses": 46
+    },
+    {
+      "name": "philemon",
+      "name_ewe": "Filemon",
+      "filename": "philemon.json",
+      "chapters": 1,
+      "verses": 25
+    },
+    {
+      "name": "hebrews",
+      "name_ewe": "Hebritɔwo",
+      "filename": "hebrews.json",
+      "chapters": 13,
+      "verses": 303
+    },
+    {
+      "name": "james",
+      "name_ewe": "Yakobo",
+      "filename": "james.json",
+      "chapters": 5,
+      "verses": 108
+    },
+    {
+      "name": "1 peter",
+      "name_ewe": "Petro 1",
+      "filename": "1 peter.json",
+      "chapters": 5,
+      "verses": 105
+    },
+    {
+      "name": "2 peter",
+      "name_ewe": "Petro 2",
+      "filename": "2 peter.json",
+      "chapters": 3,
+      "verses": 61
+    },
+    {
+      "name": "1 john",
+      "name_ewe": "Yohanes 1",
+      "filename": "1 john.json",
+      "chapters": 5,
+      "verses": 105
+    },
+    {
+      "name": "2 john",
+      "name_ewe": "Yohanes 2",
+      "filename": "2 john.json",
+      "chapters": 1,
+      "verses": 13
+    },
+    {
+      "name": "3 john",
+      "name_ewe": "Yohanes 3",
+      "filename": "3 john.json",
+      "chapters": 1,
+      "verses": 15
+    },
+    {
+      "name": "jude",
+      "name_ewe": "Yuda",
+      "filename": "jude.json",
+      "chapters": 1,
+      "verses": 25
+    },
+    {
+      "name": "revelation",
+      "name_ewe": "Nyaɖeɖefia",
+      "filename": "revelation.json",
+      "chapters": 22,
+      "verses": 404
+    }
+  ]
+}
