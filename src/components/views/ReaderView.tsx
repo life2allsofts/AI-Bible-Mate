@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { X, Search, ChevronRight, Loader2, Trophy, Speaker, BookOpen, History, Clock, Type, Minus, Plus } from 'lucide-react';
+import { X, Search, ChevronRight, Loader2, Trophy, Speaker, BookOpen, History, Clock, Type, Minus, Plus, Columns } from 'lucide-react';
 import { ALL_BOOKS } from '../../bibleData';
 import { Verse, Bookmark, SearchHistoryItem, ReadingHistoryItem } from '../../types/index';
 
@@ -35,6 +35,7 @@ interface ReaderViewProps {
   theme: 'light' | 'silver' | 'dark';
   selectedBible: 'kjv' | 'web' | 'ewe';
   onBibleSelectionClick?: () => void;
+  onOpenSideBySide?: () => void;
 }
 
 export const ReaderView: React.FC<ReaderViewProps> = ({
@@ -46,7 +47,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   searchHistory, readingHistory,
   theme,
   selectedBible,
-  onBibleSelectionClick
+  onBibleSelectionClick,
+  onOpenSideBySide
 }) => {
   const isDark = theme === 'dark';
   const isSilver = theme === 'silver';
@@ -76,6 +78,19 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               <X className="w-4 h-4" /> <span className="hidden xs:inline">Exit Reader</span>
             </button>
             <div className="flex items-center gap-2 sm:gap-4">
+              {/* Side by Side Button */}
+              {onOpenSideBySide && (
+                <button
+                  onClick={onOpenSideBySide}
+                  className={`p-2 rounded-full transition-colors ${
+                    isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-[#F5F1E6] text-[#8B7E66]'
+                  }`}
+                  title="Side by Side Reading"
+                >
+                  <Columns className="w-5 h-5" />
+                </button>
+              )}
+              
               {/* Zoom Controls */}
               <div className={`flex items-center border rounded-full px-2 py-1 ${isDark ? 'border-gray-800 bg-gray-900' : 'border-[#EAE1D3] bg-white'}`}>
                 <button 

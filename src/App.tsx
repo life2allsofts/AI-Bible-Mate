@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 
 // Types
-import { ScholarMessage, Bookmark, ReadingHistoryItem, SearchHistoryItem } from './types/index';
+import { ScholarMessage, Bookmark, ReadingHistoryItem, SearchHistoryItem, Verse } from './types/index';
 
 // Constants
 import { CORRECT_SOUND, WRONG_SOUND, LEVEL_COMPLETE_SOUND, BG_MUSIC } from './constants';
@@ -26,6 +26,7 @@ import { QuizPlaying } from './components/views/quiz/QuizPlaying';
 import { QuizGameOver } from './components/views/quiz/QuizGameOver';
 import { LevelUnlocked } from './components/views/quiz/LevelUnlocked';
 import { BibleSelectionModal } from './components/modals/BibleSelectionModal';
+import { SideBySideReader } from './components/reader/SideBySideReader';
 
 // Icons for the main layout
 import { Mic, MicOff, Speaker } from 'lucide-react';
@@ -65,6 +66,24 @@ export default function App() {
   const [isSelectingVerse, setIsSelectingVerse] = useState(false);
   const [isSelectingBook, setIsSelectingBook] = useState(false);
 
+  // Side-by-side state
+  const [isSideBySideOpen, setIsSideBySideOpen] = useState(false);
+  const [leftTranslation, setLeftTranslation] = useState<string>('web');
+  const [rightTranslation, setRightTranslation] = useState<string>('kjv');
+  const [leftChapterVerses, setLeftChapterVerses] = useState<{ number: number; text: string }[]>([]);
+  const [rightChapterVerses, setRightChapterVerses] = useState<{ number: number; text: string }[]>([]);
+  const [leftBook, setLeftBook] = useState<string>('');
+  const [rightBook, setRightBook] = useState<string>('');
+  const [leftChapter, setLeftChapter] = useState<number>(1);
+  const [rightChapter, setRightChapter] = useState<number>(1);
+
+  // Available translations for the side-by-side reader
+  const availableTranslations = [
+    { id: 'kjv', name: 'King James Version' },
+    { id: 'web', name: 'World English Bible' },
+    { id: 'ewe', name: 'Ewe Bible' }
+  ];
+
   // --- CUSTOM HOOKS ---
   const { isMuted, setIsMuted, isMusicMuted, setIsMusicMuted, volume, setVolume, audioRef, playSound } = useAudio();
   const { 
@@ -76,7 +95,7 @@ export default function App() {
   } = useGameState();
 
   useEffect(() => {
-    // Sync theme to body class if needed (optional but good for some components)
+    // Sync theme to body class
     document.documentElement.className = theme;
   }, [theme]);
   
@@ -101,13 +120,28 @@ export default function App() {
     }
     
     if (timeLeft === 0 && selectedIdx === null && status === 'playing') {
-      handleAnswer(-1); // Timeout
+      handleAnswer(-1);
     }
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [status, timeLeft, isTimedMode, selectedIdx]);
+
+  // Function to load both translations for side-by-side view
+  const loadBothTranslations = async (book: string, chapter: number) => {
+    // Load left translation
+    await fetchChapter(book, chapter, leftTranslation as 'kjv' | 'web' | 'ewe');
+    setLeftChapterVerses([...readerVerses]);
+    setLeftBook(book);
+    setLeftChapter(chapter);
+    
+    // Load right translation  
+    await fetchChapter(book, chapter, rightTranslation as 'kjv' | 'web' | 'ewe');
+    setRightChapterVerses([...readerVerses]);
+    setRightBook(book);
+    setRightChapter(chapter);
+  };
 
   const handleStart = async () => {
     setStatus('loading');
@@ -166,7 +200,7 @@ export default function App() {
 
   const handleChapterQuiz = async (book: string, chapter: number) => {
     setStatus('loading');
-    await fetchQuestions(3, `Book of ${book}`, 'Contextual'); // Simplified contextual quiz
+    await fetchQuestions(3, `Book of ${book}`, 'Contextual');
     setCurrentIdx(0);
     setScore(0);
     setSelectedIdx(null);
@@ -188,7 +222,7 @@ export default function App() {
       setStatus('study');
     } catch (e) {
       console.error("Failed to fetch flashcards:", e);
-      setStatus('study'); // Or back to hub? Study is fine if it shows original list
+      setStatus('study');
     }
   };
 
@@ -278,7 +312,6 @@ export default function App() {
     setScholarMessages(newMsgs);
     setIsScholarLoading(true);
 
-    // Ensure we have an active chat ID
     let chatId = activeChatId;
     if (!chatId) {
       chatId = Date.now().toString();
@@ -301,7 +334,6 @@ export default function App() {
       const finalMsgs: ScholarMessage[] = [...newMsgs, { role: 'scholar', content: data.text || "I apologize, my library is being reorganized." }];
       setScholarMessages(finalMsgs);
 
-      // Update history
       const newHistory = [...scholarHistory];
       const chatIdx = newHistory.findIndex(h => h.id === chatId);
       if (chatIdx > -1) {
@@ -314,7 +346,7 @@ export default function App() {
           timestamp: new Date().toISOString()
         });
       }
-      setScholarHistory(newHistory.slice(0, 20)); // Limit to 20 chats
+      setScholarHistory(newHistory.slice(0, 20));
     } catch (err) {
       setScholarMessages([...newMsgs, { role: 'scholar', content: "The Scholar is currently deep in study. Please try again soon." }]);
     } finally {
@@ -349,6 +381,58 @@ export default function App() {
       }
     };
     recognition.onend = () => setIsListening(false);
+  };
+
+  const handleOpenSideBySide = async () => {
+    if (readerBook && readerChapter) {
+      await loadBothTranslations(readerBook, readerChapter);
+      setIsSideBySideOpen(true);
+    }
+  };
+
+  const handleCloseSideBySide = () => {
+    setIsSideBySideOpen(false);
+    setLeftChapterVerses([]);
+    setRightChapterVerses([]);
+  };
+
+  const handleSwapTranslations = () => {
+    // Swap the translations
+    const tempTrans = leftTranslation;
+    setLeftTranslation(rightTranslation);
+    setRightTranslation(tempTrans);
+    
+    // Swap the verses
+    const tempVerses = leftChapterVerses;
+    setLeftChapterVerses(rightChapterVerses);
+    setRightChapterVerses(tempVerses);
+    
+    // Swap the book/chapter info
+    const tempBook = leftBook;
+    setLeftBook(rightBook);
+    setRightBook(tempBook);
+    
+    const tempChapter = leftChapter;
+    setLeftChapter(rightChapter);
+    setRightChapter(tempChapter);
+  };
+
+  const handleTranslationChange = (side: 'left' | 'right', translation: string) => {
+    if (side === 'left') {
+      setLeftTranslation(translation);
+      if (leftBook && leftChapter) {
+        fetchChapter(leftBook, leftChapter, translation as 'kjv' | 'web' | 'ewe').then(() => {
+          setLeftChapterVerses([...readerVerses]);
+        });
+      }
+    } else {
+      setRightTranslation(translation);
+      if (rightBook && rightChapter) {
+        fetchChapter(rightBook, rightChapter, translation as 'kjv' | 'web' | 'ewe').then(() => {
+          setRightChapterVerses([...readerVerses]);
+        });
+      }
+    }
   };
 
   return (
@@ -404,6 +488,7 @@ export default function App() {
                theme={theme}
                selectedBible={selectedBible}
                onBibleSelectionClick={() => setShowBibleModal(true)}
+               onOpenSideBySide={handleOpenSideBySide}
             />
           )}
 
@@ -464,6 +549,27 @@ export default function App() {
         </AnimatePresence>
       </main>
 
+      {/* Side by Side Reader Modal */}
+      <AnimatePresence>
+        {isSideBySideOpen && (
+          <SideBySideReader
+            leftVerses={leftChapterVerses}
+            rightVerses={rightChapterVerses}
+            leftTranslation={leftTranslation}
+            rightTranslation={rightTranslation}
+            leftBook={leftBook}
+            rightBook={rightBook}
+            leftChapter={leftChapter}
+            rightChapter={rightChapter}
+            onClose={handleCloseSideBySide}
+            onSwap={handleSwapTranslations}
+            onTranslationChange={handleTranslationChange}
+            theme={theme}
+            availableTranslations={availableTranslations}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Persistence and accessibility UI */}
       <div className="fixed bottom-24 right-4 z-50 flex flex-col gap-2">
         <button onClick={startListening} className={`p-3 rounded-full shadow-lg transition-all ${isListening ? 'bg-red-500 text-white' : 'bg-white text-[#8B7E66]'}`}>
@@ -502,7 +608,7 @@ export default function App() {
                 setView('reader');
                 setIsSelectingVerse(false);
                 setIsSelectingBook(false);
-                fetchChapter(book, parseInt(ch));
+                handleFetchChapter(book, parseInt(ch));
                 setHighlightedVerse(parseInt(v));
                 setIsMenuOpen(false);
             }
@@ -516,7 +622,6 @@ export default function App() {
         onSelect={(version) => {
           setSelectedBible(version);
           setView('reader');
-          // Automatically trigger loading chapter if book/chapter is set (or first load)
           if (readerBook && readerChapter) {
             handleFetchChapter(readerBook, readerChapter, version);
           } else {
