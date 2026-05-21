@@ -27,10 +27,10 @@ import { QuizGameOver } from './components/views/quiz/QuizGameOver';
 import { LevelUnlocked } from './components/views/quiz/LevelUnlocked';
 import { BibleSelectionModal } from './components/modals/BibleSelectionModal';
 import { SideBySideReader } from './components/reader/SideBySideReader';
-import { ALL_BOOKS } from './bibleData';
 
 // Icons for the main layout
 import { Mic, MicOff, Speaker } from 'lucide-react';
+import { ALL_BOOKS } from './bibleData';
 
 export default function App() {
   const [view, setView] = useState<'hub' | 'quiz' | 'reader' | 'study'>('hub');
@@ -71,8 +71,8 @@ export default function App() {
   const [isSideBySideOpen, setIsSideBySideOpen] = useState(false);
   const [leftTranslation, setLeftTranslation] = useState<string>('web');
   const [rightTranslation, setRightTranslation] = useState<string>('kjv');
-  const [leftChapterVerses, setLeftChapterVerses] = useState<{ number: number; text: string }[]>([]);
-  const [rightChapterVerses, setRightChapterVerses] = useState<{ number: number; text: string }[]>([]);
+  const [leftChapterVerses, setLeftChapterVerses] = useState<Verse[]>([]);
+  const [rightChapterVerses, setRightChapterVerses] = useState<Verse[]>([]);
   const [leftBook, setLeftBook] = useState<string>('');
   const [rightBook, setRightBook] = useState<string>('');
   const [leftChapter, setLeftChapter] = useState<number>(1);
@@ -96,7 +96,6 @@ export default function App() {
   } = useGameState();
 
   useEffect(() => {
-    // Sync theme to body class
     document.documentElement.className = theme;
   }, [theme]);
   
@@ -129,19 +128,169 @@ export default function App() {
     };
   }, [status, timeLeft, isTimedMode, selectedIdx]);
 
-  // Function to load both translations for side-by-side view
+  // Helper function to get total chapters for a book
+  const getTotalChapters = (bookName: string): number => {
+    const book = ALL_BOOKS.find(b => b.name === bookName);
+    return book?.chapters || 0;
+  };
+
+  // FIXED: Load both translations using returned verses
   const loadBothTranslations = async (book: string, chapter: number) => {
-    // Load left translation
-    await fetchChapter(book, chapter, leftTranslation as 'kjv' | 'web' | 'ewe');
-    setLeftChapterVerses([...readerVerses]);
-    setLeftBook(book);
-    setLeftChapter(chapter);
+    // Load left translation and get verses directly
+    const leftVersesData = await fetchChapter(
+      book,
+      chapter,
+      leftTranslation as 'kjv' | 'web' | 'ewe'
+    );
+    setLeftChapterVerses(leftVersesData || []);
     
-    // Load right translation  
-    await fetchChapter(book, chapter, rightTranslation as 'kjv' | 'web' | 'ewe');
-    setRightChapterVerses([...readerVerses]);
+    // Load right translation and get verses directly
+    const rightVersesData = await fetchChapter(
+      book,
+      chapter,
+      rightTranslation as 'kjv' | 'web' | 'ewe'
+    );
+    setRightChapterVerses(rightVersesData || []);
+    
+    setLeftBook(book);
     setRightBook(book);
+    setLeftChapter(chapter);
     setRightChapter(chapter);
+  };
+
+  // FIXED: Swap translations with proper verse loading
+  const handleSwapTranslations = async () => {
+    const newLeftTranslation = rightTranslation;
+    const newRightTranslation = leftTranslation;
+
+    // Update the translation states
+    setLeftTranslation(newLeftTranslation);
+    setRightTranslation(newRightTranslation);
+
+    // Load left side with new translation (was right)
+    const leftVersesData = await fetchChapter(
+      leftBook,
+      leftChapter,
+      newLeftTranslation as 'kjv' | 'web' | 'ewe'
+    );
+    setLeftChapterVerses(leftVersesData || []);
+
+    // Load right side with new translation (was left)
+    const rightVersesData = await fetchChapter(
+      rightBook,
+      rightChapter,
+      newRightTranslation as 'kjv' | 'web' | 'ewe'
+    );
+    setRightChapterVerses(rightVersesData || []);
+  };
+
+  // FIXED: Book change with proper verse loading
+  const handleBookChange = async (side: 'left' | 'right', book: string, chapter: number) => {
+    if (side === 'left') {
+      // Load left side with its current translation
+      const leftVersesData = await fetchChapter(
+        book,
+        chapter,
+        leftTranslation as 'kjv' | 'web' | 'ewe'
+      );
+      setLeftBook(book);
+      setLeftChapter(chapter);
+      setLeftChapterVerses(leftVersesData || []);
+      
+      // Sync right side to same book/chapter with its translation
+      const rightVersesData = await fetchChapter(
+        book,
+        chapter,
+        rightTranslation as 'kjv' | 'web' | 'ewe'
+      );
+      setRightBook(book);
+      setRightChapter(chapter);
+      setRightChapterVerses(rightVersesData || []);
+    } else {
+      // Load right side with its current translation
+      const rightVersesData = await fetchChapter(
+        book,
+        chapter,
+        rightTranslation as 'kjv' | 'web' | 'ewe'
+      );
+      setRightBook(book);
+      setRightChapter(chapter);
+      setRightChapterVerses(rightVersesData || []);
+      
+      // Sync left side to same book/chapter with its translation
+      const leftVersesData = await fetchChapter(
+        book,
+        chapter,
+        leftTranslation as 'kjv' | 'web' | 'ewe'
+      );
+      setLeftBook(book);
+      setLeftChapter(chapter);
+      setLeftChapterVerses(leftVersesData || []);
+    }
+  };
+
+  // FIXED: Chapter change with proper verse loading
+  const handleChapterChange = async (side: 'left' | 'right', chapter: number) => {
+    if (side === 'left') {
+      const book = leftBook;
+      // Load left side with its current translation
+      const leftVersesData = await fetchChapter(
+        book,
+        chapter,
+        leftTranslation as 'kjv' | 'web' | 'ewe'
+      );
+      setLeftChapter(chapter);
+      setLeftChapterVerses(leftVersesData || []);
+      
+      // Sync right side to same chapter with its translation
+      const rightVersesData = await fetchChapter(
+        rightBook,
+        chapter,
+        rightTranslation as 'kjv' | 'web' | 'ewe'
+      );
+      setRightChapter(chapter);
+      setRightChapterVerses(rightVersesData || []);
+    } else {
+      const book = rightBook;
+      // Load right side with its current translation
+      const rightVersesData = await fetchChapter(
+        book,
+        chapter,
+        rightTranslation as 'kjv' | 'web' | 'ewe'
+      );
+      setRightChapter(chapter);
+      setRightChapterVerses(rightVersesData || []);
+      
+      // Sync left side to same chapter with its translation
+      const leftVersesData = await fetchChapter(
+        leftBook,
+        chapter,
+        leftTranslation as 'kjv' | 'web' | 'ewe'
+      );
+      setLeftChapter(chapter);
+      setLeftChapterVerses(leftVersesData || []);
+    }
+  };
+
+  // FIXED: Translation change with proper verse loading
+  const handleTranslationChange = async (side: 'left' | 'right', translation: string) => {
+    if (side === 'left') {
+      setLeftTranslation(translation);
+      const versesData = await fetchChapter(
+        leftBook,
+        leftChapter,
+        translation as 'kjv' | 'web' | 'ewe'
+      );
+      setLeftChapterVerses(versesData || []);
+    } else {
+      setRightTranslation(translation);
+      const versesData = await fetchChapter(
+        rightBook,
+        rightChapter,
+        translation as 'kjv' | 'web' | 'ewe'
+      );
+      setRightChapterVerses(versesData || []);
+    }
   };
 
   const handleStart = async () => {
@@ -300,7 +449,8 @@ export default function App() {
 
   const handleFetchChapter = async (book: string, chapter: number, translationOverride?: 'kjv' | 'web' | 'ewe') => {
     addToReadingHistory(book, chapter);
-    await fetchChapter(book, chapter, translationOverride);
+    const verses = await fetchChapter(book, chapter, translationOverride);
+    return verses;
   };
 
   const handleScholarChat = async (e?: React.FormEvent) => {
@@ -397,102 +547,8 @@ export default function App() {
     setRightChapterVerses([]);
   };
 
-  const handleSwapTranslations = () => {
-    // Swap the translations
-    const tempTrans = leftTranslation;
-    setLeftTranslation(rightTranslation);
-    setRightTranslation(tempTrans);
-    
-    // Swap the verses
-    const tempVerses = leftChapterVerses;
-    setLeftChapterVerses(rightChapterVerses);
-    setRightChapterVerses(tempVerses);
-    
-    // Swap the book/chapter info
-    const tempBook = leftBook;
-    setLeftBook(rightBook);
-    setRightBook(tempBook);
-    
-    const tempChapter = leftChapter;
-    setLeftChapter(rightChapter);
-    setRightChapter(tempChapter);
-  };
-
-  // Helper function to get total chapters for a book
-const getTotalChapters = (bookName: string): number => {
-  const book = ALL_BOOKS.find(b => b.name === bookName);
-  return book?.chapters || 0;
-};
-
-// Handler for changing books in side-by-side view
-const handleBookChange = async (side: 'left' | 'right', book: string, chapter: number) => {
-  const translation = side === 'left' ? leftTranslation : rightTranslation;
-  await fetchChapter(book, chapter, translation as 'kjv' | 'web' | 'ewe');
-  
-  if (side === 'left') {
-    setLeftBook(book);
-    setLeftChapter(chapter);
-    setLeftChapterVerses([...readerVerses]);
-    // Sync right side to same book/chapter
-    const rightTrans = rightTranslation;
-    await fetchChapter(book, chapter, rightTrans as 'kjv' | 'web' | 'ewe');
-    setRightBook(book);
-    setRightChapter(chapter);
-    setRightChapterVerses([...readerVerses]);
-  } else {
-    setRightBook(book);
-    setRightChapter(chapter);
-    setRightChapterVerses([...readerVerses]);
-    // Sync left side to same book/chapter
-    const leftTrans = leftTranslation;
-    await fetchChapter(book, chapter, leftTrans as 'kjv' | 'web' | 'ewe');
-    setLeftBook(book);
-    setLeftChapter(chapter);
-    setLeftChapterVerses([...readerVerses]);
-  }
-};
-
-// Handler for changing chapters in side-by-side view
-const handleChapterChange = async (side: 'left' | 'right', chapter: number) => {
-  const book = side === 'left' ? leftBook : rightBook;
-  const translation = side === 'left' ? leftTranslation : rightTranslation;
-  await fetchChapter(book, chapter, translation as 'kjv' | 'web' | 'ewe');
-  
-  if (side === 'left') {
-    setLeftChapter(chapter);
-    setLeftChapterVerses([...readerVerses]);
-    // Sync right side to same chapter
-    const rightTrans = rightTranslation;
-    await fetchChapter(rightBook, chapter, rightTrans as 'kjv' | 'web' | 'ewe');
-    setRightChapter(chapter);
-    setRightChapterVerses([...readerVerses]);
-  } else {
-    setRightChapter(chapter);
-    setRightChapterVerses([...readerVerses]);
-    // Sync left side to same chapter
-    const leftTrans = leftTranslation;
-    await fetchChapter(leftBook, chapter, leftTrans as 'kjv' | 'web' | 'ewe');
-    setLeftChapter(chapter);
-    setLeftChapterVerses([...readerVerses]);
-  }
-};
-
-  const handleTranslationChange = (side: 'left' | 'right', translation: string) => {
-    if (side === 'left') {
-      setLeftTranslation(translation);
-      if (leftBook && leftChapter) {
-        fetchChapter(leftBook, leftChapter, translation as 'kjv' | 'web' | 'ewe').then(() => {
-          setLeftChapterVerses([...readerVerses]);
-        });
-      }
-    } else {
-      setRightTranslation(translation);
-      if (rightBook && rightChapter) {
-        fetchChapter(rightBook, rightChapter, translation as 'kjv' | 'web' | 'ewe').then(() => {
-          setRightChapterVerses([...readerVerses]);
-        });
-      }
-    }
+  const handleVerseSelect = (side: 'left' | 'right', verse: number) => {
+    console.log(`Selected verse ${verse} on ${side} side`);
   };
 
   return (
@@ -610,28 +666,29 @@ const handleChapterChange = async (side: 'left' | 'right', chapter: number) => {
       </main>
 
       {/* Side by Side Reader Modal */}
-<AnimatePresence>
-  {isSideBySideOpen && (
-    <SideBySideReader
-      leftVerses={leftChapterVerses}
-      rightVerses={rightChapterVerses}
-      leftTranslation={leftTranslation}
-      rightTranslation={rightTranslation}
-      leftBook={leftBook}
-      rightBook={rightBook}
-      leftChapter={leftChapter}
-      rightChapter={rightChapter}
-      onClose={handleCloseSideBySide}
-      onSwap={handleSwapTranslations}
-      onTranslationChange={handleTranslationChange}
-      onBookChange={handleBookChange}
-      onChapterChange={handleChapterChange}
-      theme={theme}
-      availableTranslations={availableTranslations}
-      totalChapters={getTotalChapters}
-    />
-  )}
-</AnimatePresence>
+      <AnimatePresence>
+        {isSideBySideOpen && (
+          <SideBySideReader
+            leftVerses={leftChapterVerses}
+            rightVerses={rightChapterVerses}
+            leftTranslation={leftTranslation}
+            rightTranslation={rightTranslation}
+            leftBook={leftBook}
+            rightBook={rightBook}
+            leftChapter={leftChapter}
+            rightChapter={rightChapter}
+            onClose={handleCloseSideBySide}
+            onSwap={handleSwapTranslations}
+            onTranslationChange={handleTranslationChange}
+            onBookChange={handleBookChange}
+            onChapterChange={handleChapterChange}
+            onVerseSelect={handleVerseSelect}
+            theme={theme}
+            availableTranslations={availableTranslations}
+            totalChapters={getTotalChapters}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Persistence and accessibility UI */}
       <div className="fixed bottom-24 right-4 z-50 flex flex-col gap-2">

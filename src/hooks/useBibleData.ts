@@ -42,7 +42,6 @@ export const useBibleData = (isLocalMode: boolean, selectedBible: 'kjv' | 'web' 
             
             let verseText = null;
             
-            // Handle KJV format: { book, chapters: [{ chapter, verses: [{ verse, text }] }] }
             if (data.chapters && Array.isArray(data.chapters)) {
               const chapter = data.chapters.find((ch: any) => Number(ch.chapter) === targetCh);
               if (chapter && chapter.verses) {
@@ -52,7 +51,6 @@ export const useBibleData = (isLocalMode: boolean, selectedBible: 'kjv' | 'web' 
                 }
               }
             }
-            // Handle WEB format: array of verse objects
             else if (Array.isArray(data)) {
               const verseItem = data.find((item: any) => {
                 const itemCh = item.chapterNumber ?? item.chapter ?? item.c;
@@ -212,7 +210,7 @@ export const useBibleData = (isLocalMode: boolean, selectedBible: 'kjv' | 'web' 
     }
   };
 
-  const fetchChapter = async (targetBook: string, targetChapter: number, translationOverride?: 'kjv' | 'web' | 'ewe') => {
+  const fetchChapter = async (targetBook: string, targetChapter: number, translationOverride?: 'kjv' | 'web' | 'ewe'): Promise<Verse[]> => {
     setPassageLoading(true);
     setReaderVerses([]);
     setError(null);
@@ -296,7 +294,7 @@ export const useBibleData = (isLocalMode: boolean, selectedBible: 'kjv' | 'web' 
           setReaderBook(targetBook);
           setReaderChapter(targetChapter);
           setPassageLoading(false);
-          return;
+          return chapterVerses;
         }
       }
       
@@ -316,7 +314,7 @@ export const useBibleData = (isLocalMode: boolean, selectedBible: 'kjv' | 'web' 
           setReaderBook(targetBook);
           setReaderChapter(targetChapter);
           setPassageLoading(false);
-          return;
+          return mapped;
         }
       }
       
@@ -325,8 +323,8 @@ export const useBibleData = (isLocalMode: boolean, selectedBible: 'kjv' | 'web' 
     } catch (e: any) {
       console.error('Fetch chapter error:', e);
       setError(e.message || "Could not retrieve the scriptures.");
-    } finally {
       setPassageLoading(false);
+      return [];
     }
   };
 
